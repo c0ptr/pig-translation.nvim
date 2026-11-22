@@ -12,7 +12,7 @@ local M = {
     _request_id = 0,
     _hover_id = 0,
     last_result = nil,
-    version = "0.3.0",
+    version = "0.4.0",
 }
 
 local mouse_move = vim.api.nvim_replace_termcodes("<MouseMove>", true, false, true)

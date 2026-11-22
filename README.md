@@ -1,4 +1,4 @@
-# Magpie.nvim · v0.3
+# Magpie.nvim · v0.4
 
 [中文文档](README.zh-CN.md) | [English](README.md)
 
@@ -6,22 +6,27 @@ A lightweight, dependency-free translation plugin for Neovim. Translate the
 word under your cursor, a Visual selection, or text you provide, then view the
 source text, pronunciation, and translation in a native floating window.
 
-v0.3 adds **code comment translation**: Chinese comments can be translated into
-English automatically while you write, or on demand in manual mode. Detection
-works across programming languages through tree-sitter when a parser is
-available, with a `commentstring` fallback for every filetype Neovim knows.
+v0.4 adds **code comment translation**: comments in any language can be
+translated into English automatically while you write, or on demand in manual
+mode. The source language is auto-detected by script — Chinese, Japanese,
+Korean, Russian, Greek, Arabic, Hebrew, Thai, Hindi and more work out of the
+box; a concrete code can restrict the source. Detection of comments works
+across programming languages through tree-sitter when a parser is available,
+with a `commentstring` fallback for every filetype Neovim knows.
 
 ![Neovim](https://img.shields.io/badge/Neovim-%3E%3D0.10-57A143?logo=neovim&logoColor=white)
-![Version](https://img.shields.io/badge/version-0.3-blue)
+![Version](https://img.shields.io/badge/version-0.4-blue)
 
 ## Features
 
-- **Code comment translation (v0.3).** Translate Chinese comments into English
-  (or the other way around) without touching the code around them.
+- **Code comment translation (v0.4).** Translate comments from any language
+  into English (or the other way around) without touching the code around them.
   - `manual` mode: translate the comment under the cursor, a Visual selection,
     or all comments in the buffer on demand.
   - `auto` mode: translate the comments touched during the insert session when
-    you leave Insert mode, with a debounce and stale-buffer protection.
+    you leave Insert mode, with a debounce and comment-level change detection.
+  - `source_lang = "auto"` (default) detects any non-Latin script; set a code
+    such as `"ja"`, `"ko"`, `"ru"` or `"fr"` to restrict the source language.
   - Tree-sitter comment detection when a parser is installed; a built-in
     `commentstring` fallback plus common-language marker tables otherwise.
   - Preserves comment markers, indentation, block decorations (`/*`, `*`,
@@ -160,8 +165,13 @@ similar) are skipped by default. Shebangs are ignored.
 
 ### Reverse direction
 
-`target_lang` controls the direction. The default translates Chinese comments
-into English; set it to `"zh-CN"` to translate English comments into Chinese:
+`target_lang` controls the direction. By default comments in any language are
+translated into English (`source_lang = "auto"` detects every non-Latin
+script); set `target_lang` to a non-Latin code such as `"zh-CN"` to translate
+English comments into that language.  Latin-script languages (French, German,
+Spanish, ...) need an explicit `source_lang` code, and detection then matches
+any Latin text — LLM providers usually leave already-English comments
+unchanged.
 
 ```lua
 require("magpie").setup({
@@ -232,10 +242,10 @@ For a statusline component:
 
 Comments are sent to the configured translation provider. Use
 `comment_translation.enabled = false` or `:MagpieCommentMode off` if comments
-may contain secrets. Auto mode only sends comments that contain Chinese (or
-English, for the reverse direction); it does not upload every buffer. Very long
-comments are skipped (`max_chars`), and unknown filetypes without comment syntax
-are left alone.
+may contain secrets. Auto mode only sends comments written in a non-Latin
+script (or Latin text, for Latin-script sources and the reverse direction); it
+does not upload every buffer. Very long comments are skipped (`max_chars`), and
+unknown filetypes without comment syntax are left alone.
 
 ## Getting started
 
@@ -394,7 +404,7 @@ Minimal setup (ChatGPT via environment variable, everything else default):
 require("magpie").setup({}) -- uses $OPENAI_API_KEY
 ```
 
-Automatic Chinese-to-English comment translation while writing:
+Automatic comment translation into English while writing:
 
 ```lua
 require("magpie").setup({

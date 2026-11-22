@@ -954,28 +954,83 @@ local function target_language()
     return state.options.comment_translation.target_lang
 end
 
+local CYRILLIC_CODES = {
+    ru = true, uk = true, be = true, bg = true, sr = true, mk = true, mn = true, kk = true,
+}
+local DEVANAGARI_CODES = { hi = true, mr = true, ne = true, sa = true }
+
+local function scripts_for(code)
+    if code == nil or code == "auto" then
+        return "non-latin"
+    end
+    local lower = tostring(code):lower()
+    if lower:match("^zh") then
+        return { "han", "han_ext_a", "cjk_punct" }
+    elseif lower:match("^ja") then
+        return { "han", "han_ext_a", "kana", "cjk_punct" }
+    elseif lower:match("^ko") then
+        return { "hangul" }
+    elseif CYRILLIC_CODES[lower] then
+        return { "cyrillic" }
+    elseif lower:match("^el") then
+        return { "greek" }
+    elseif lower:match("^ar") then
+        return { "arabic" }
+    elseif lower:match("^he") then
+        return { "hebrew" }
+    elseif lower:match("^th") then
+        return { "thai" }
+    elseif DEVANAGARI_CODES[lower] then
+        return { "devanagari" }
+    end
+    return { "latin" }
+end
+
+local function has_scripts(text, scripts)
+    if scripts == "non-latin" then
+        return util.has_non_latin(text)
+    end
+    for _, script in ipairs(scripts) do
+        if script == "latin" then
+            if util.has_latin(text) then
+                return true
+            end
+        elseif util.has_script(text, script) then
+            return true
+        end
+    end
+    return false
+end
+
 local function target_source_language()
     local source = state.options.comment_translation.source_lang
-    local target = target_language():lower()
     if source and source ~= "auto" then
         return source
-    end
-    if target:match("^en") then
-        return "zh"
-    elseif target:match("^zh") then
-        return "en"
     end
     return "auto"
 end
 
 local function is_target_text(text)
-    local target = target_language():lower()
-    if target:match("^en") then
-        return util.has_chinese(text)
-    elseif target:match("^zh") then
-        return not util.has_chinese(text) and util.has_latin(text)
+    local ct = state.options.comment_translation
+    local target_scripts = scripts_for(ct.target_lang)
+    local target_is_latin = type(target_scripts) == "table" and target_scripts[1] == "latin"
+
+    if ct.source_lang == nil or ct.source_lang == "auto" then
+        if target_is_latin then
+            -- Translating into a Latin-script language (e.g. English): any
+            -- non-Latin comment qualifies.
+            return util.has_non_latin(text)
+        end
+        -- Translating into a non-Latin language: Latin comments that are not
+        -- already written in the target script qualify.
+        return util.has_latin(text) and not has_scripts(text, target_scripts)
     end
-    return util.has_chinese(text)
+
+    local source_scripts = scripts_for(ct.source_lang)
+    if source_scripts[1] == "latin" then
+        return util.has_latin(text)
+    end
+    return has_scripts(text, source_scripts)
 end
 
 local function skip_reason(text)
@@ -1079,20 +1134,39 @@ local function language_label(code)
         en = "English",
         ja = "Japanese",
         ko = "Korean",
+        ru = "Russian",
+        uk = "Ukrainian",
+        el = "Greek",
         fr = "French",
         de = "German",
         es = "Spanish",
-        ru = "Russian",
+        pt = "Portuguese",
+        it = "Italian",
+        nl = "Dutch",
+        pl = "Polish",
+        tr = "Turkish",
+        ar = "Arabic",
+        he = "Hebrew",
+        hi = "Hindi",
+        th = "Thai",
+        vi = "Vietnamese",
+        id = "Indonesian",
     }
     return labels[code] or chat.language_name(code)
 end
 
 local function single_prompt(line_count)
     local source_code = target_source_language()
-    local source = source_code == "auto" and "the comment's original language" or language_label(source_code)
     local target = language_label(target_language())
-    return "You are a precise translator for source-code comments. Translate the natural-language "
-        .. "text of one code comment from " .. source .. " into " .. target .. ". "
+    local direction
+    if source_code == "auto" then
+        direction = "Detect the source language automatically and translate the comment into "
+            .. target .. ". "
+    else
+        direction = "Translate the comment from " .. language_label(source_code)
+            .. " into " .. target .. ". "
+    end
+    return "You are a precise translator for source-code comments. " .. direction
         .. "Rules: (1) Output only the translated text: no comment markers, no backticks, "
         .. "no code fences, no explanations. "
         .. "(2) The input has " .. line_count .. " line(s). Output exactly " .. line_count
@@ -1104,11 +1178,18 @@ end
 
 local function batch_prompt(block_count, delimiter)
     local source_code = target_source_language()
-    local source = source_code == "auto" and "their original language" or language_label(source_code)
     local target = language_label(target_language())
+    local direction
+    if source_code == "auto" then
+        direction = "Detect each block's source language automatically and translate it into "
+            .. target .. ". "
+    else
+        direction = "Translate each block from " .. language_label(source_code)
+            .. " into " .. target .. ". "
+    end
     return "You translate source-code comments. The user message contains " .. block_count
         .. " separate comment blocks separated by a line that is exactly: " .. delimiter .. "\n"
-        .. "Translate each block from " .. source .. " into " .. target .. ". Rules: "
+        .. direction .. "Rules: "
         .. "(1) Output exactly " .. block_count
         .. " blocks in the same order, separated by a line that is exactly " .. delimiter
         .. ", with no other text. "
@@ -1854,7 +1935,7 @@ end
 local function no_comment_message()
     local target = target_language():lower()
     if target:match("^en") then
-        return "no Chinese comment to translate"
+        return "no comment to translate"
     elseif target:match("^zh") then
         return "no English comment to translate"
     end

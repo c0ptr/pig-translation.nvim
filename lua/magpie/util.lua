@@ -25,16 +25,64 @@ function M.is_english_word(text)
     return text:match("^[A-Za-z][A-Za-z'%-]*$") ~= nil
 end
 
--- CJK Unified Ideographs (U+4E00-U+9FFF) and Extension A (U+3400-U+3FFF)
--- encoded as UTF-8.  The lead-byte checks are deliberately conservative: they
--- only cover ranges that are Han characters, not Hiragana/Katakana/Hangul.
+-- UTF-8 byte patterns for the scripts used by comment language detection.
+-- Lua patterns have no alternation, so every script gets its own pattern.
+local SCRIPT_PATTERNS = {
+    han = "[\228-\233][\128-\191]", -- CJK Unified Ideographs U+4E00-U+9FFF
+    han_ext_a = "[\227][\144-\191]", -- CJK Extension A U+3400-U+3FFF
+    kana = "[\227][\129-\131]", -- Hiragana U+3040-U+309F, Katakana U+30A0-U+30FF
+    hangul = "[\234-\237]", -- Hangul syllables U+AC00-U+D7AF
+    cjk_punct = "[\227][\128]", -- fullwidth punctuation U+3000-U+303F
+    cyrillic = "[\208-\211]", -- U+0400-U+04FF
+    greek = "[\206-\207]", -- U+0370-U+03FF
+    arabic = "[\216-\219]", -- U+0600-U+06FF
+    hebrew = "[\214-\215]", -- U+0590-U+05FF
+    thai = "[\224][\184-\185]", -- U+0E00-U+0E7F
+    devanagari = "[\224][\164-\165]", -- U+0900-U+097F
+    latin_supplement = "[\195][\128-\191]", -- Latin-1 letters U+00C0-U+00FF
+}
+
+local NON_LATIN_SCRIPTS = {
+    "han",
+    "han_ext_a",
+    "kana",
+    "hangul",
+    "cjk_punct",
+    "cyrillic",
+    "greek",
+    "arabic",
+    "hebrew",
+    "thai",
+    "devanagari",
+}
+
+function M.has_script(text, script)
+    local pattern = SCRIPT_PATTERNS[script]
+    return pattern ~= nil and text:find(pattern) ~= nil
+end
+
+-- Any non-Latin writing system: Han, Kana, Hangul, Cyrillic, Greek, Arabic,
+-- Hebrew, Thai, Devanagari and CJK punctuation.  Used by the `auto` source
+-- language to decide that a comment needs translation into English.
+function M.has_non_latin(text)
+    for _, script in ipairs(NON_LATIN_SCRIPTS) do
+        if text:find(SCRIPT_PATTERNS[script]) ~= nil then
+            return true
+        end
+    end
+    return false
+end
+
+-- Chinese (Han) characters, plus CJK fullwidth punctuation so comments that
+-- contain only punctuation still count.
 function M.has_chinese(text)
-    return text:find("[\227][\144-\191]") ~= nil
-        or text:find("[\228-\233][\128-\191]") ~= nil
+    return M.has_script(text, "han")
+        or M.has_script(text, "han_ext_a")
+        or M.has_script(text, "cjk_punct")
 end
 
 function M.has_latin(text)
-    return text:match("[A-Za-z]") ~= nil
+    return text:match("[A-Za-z]") ~= nil or M.has_script(text, "latin_supplement")
 end
 
 -- Normalize a multiline block for cache keys: trim every line, collapse runs

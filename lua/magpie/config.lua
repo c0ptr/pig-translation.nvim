@@ -16,13 +16,16 @@ M.defaults = {
         comments = "<leader>tC",
     },
 
-    -- Translate comments while writing code (v0.3).  Manual mode only
-    -- translates when you ask; auto mode also translates the comment under the
-    -- cursor when you leave Insert mode.
+    -- Translate comments while writing code (v0.4).  Manual mode only
+    -- translates when you ask; auto mode also translates the comments touched
+    -- during the insert session when you leave Insert mode.
     comment_translation = {
         enabled = true,
         mode = "manual", -- "manual" | "auto"
         target_lang = "en",
+        -- "auto" detects any non-Latin script (Chinese, Japanese, Korean,
+        -- Russian, Arabic, ...); set a code like "ja", "ko", "ru" or "fr" to
+        -- restrict the source language.
         source_lang = "auto",
         filetypes = nil, -- nil = every filetype with comment syntax
         exclude_filetypes = {

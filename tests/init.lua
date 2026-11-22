@@ -359,6 +359,13 @@ util_module = util_module or require("magpie.util")
 assert(util_module.has_chinese("中文注释"), "has_chinese should detect Han characters")
 assert(not util_module.has_chinese("plain English"), "has_chinese should ignore Latin text")
 assert(not util_module.has_chinese("こんにちは"), "has_chinese should not classify Kana as Chinese")
+assert(util_module.has_non_latin("これはテスト"), "has_non_latin should match Kana")
+assert(util_module.has_non_latin("Привет мир"), "has_non_latin should match Cyrillic")
+assert(util_module.has_non_latin("안녕하세요"), "has_non_latin should match Hangul")
+assert(util_module.has_non_latin("مرحبا"), "has_non_latin should match Arabic")
+assert(not util_module.has_non_latin("plain English"), "has_non_latin should ignore Latin text")
+assert(not util_module.has_non_latin("café"), "has_non_latin should ignore accented Latin")
+assert(util_module.has_latin("é"), "has_latin should match Latin-1 letters")
 assert_equal("first\nsecond", util_module.normalize_block(" first \n  second  "), "normalize_block should keep line structure")
 
 -- config validation and list replacement
@@ -485,6 +492,46 @@ translate.translate_comment()
 wait_for(function()
   return lines_of(reverse_buffer)[1] == "-- 反向翻译结果"
 end, "reverse comment translation did not apply: " .. vim.inspect(lines_of(reverse_buffer)))
+
+-- auto source detection covers every non-Latin script, not just Chinese
+translate.setup(comment_options())
+mock_translation("Japanese english")
+local jp_buffer = new_comment_buffer("lua", { "-- これはテストです", "local jp_a = 1" })
+vim.api.nvim_win_set_cursor(0, { 1, 3 })
+translate.translate_comment()
+wait_for(function()
+  return lines_of(jp_buffer)[1] == "-- Japanese english"
+end, "Japanese comment should translate with auto source: " .. vim.inspect(lines_of(jp_buffer)))
+
+translate.setup(comment_options())
+mock_translation("Russian english")
+local ru_buffer = new_comment_buffer("lua", { "-- Привет мир", "local ru_a = 1" })
+vim.api.nvim_win_set_cursor(0, { 1, 3 })
+translate.translate_comment()
+wait_for(function()
+  return lines_of(ru_buffer)[1] == "-- Russian english"
+end, "Russian comment should translate with auto source: " .. vim.inspect(lines_of(ru_buffer)))
+
+-- an explicit source language restricts detection to its script
+translate.setup(comment_options({ source_lang = "ja" }))
+local ja_skip_calls = mock_translation("should not be used")
+local ja_skip_buffer = new_comment_buffer("lua", { "-- Привет мир", "local js_a = 1" })
+vim.api.nvim_win_set_cursor(0, { 1, 3 })
+translate.translate_comment()
+vim.wait(100, function()
+  return ja_skip_calls.count > 0
+end, 10)
+assert_equal(0, ja_skip_calls.count, "a Russian comment must not match a Japanese source")
+
+-- Latin-script sources are matched by Latin text
+translate.setup(comment_options({ source_lang = "fr" }))
+mock_translation("French english")
+local fr_buffer = new_comment_buffer("lua", { "-- c'est un commentaire", "local fr_a = 1" })
+vim.api.nvim_win_set_cursor(0, { 1, 3 })
+translate.translate_comment()
+wait_for(function()
+  return lines_of(fr_buffer)[1] == "-- French english"
+end, "French comment should translate with an explicit Latin source: " .. vim.inspect(lines_of(fr_buffer)))
 
 -- a translation is its own undo block
 translate.setup(comment_options())
