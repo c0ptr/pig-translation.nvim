@@ -1,19 +1,20 @@
-# Magpie.nvim · v0.3
+# Magpie.nvim · v0.4
 
 [中文文档](README.zh-CN.md) | [English](README.md)
 
 轻量、无第三方依赖的 Neovim 翻译插件。可翻译光标下的单词、可视模式选中的文本或直接提供的文本，并在原生浮动窗口中展示原文、发音和译文。
 
-v0.3 新增**代码注释翻译**：在写注释时，可将中文注释自动翻译为英文，也可以按需手动翻译；反向翻译同样受支持。若安装了相应的 Tree-sitter 解析器，插件会通过语法节点识别注释；否则使用 `commentstring` 和内置注释标记回退机制。
+v0.4 新增**代码注释翻译**：在写注释时，可将任意语言的注释自动翻译为英文，也可以按需手动翻译；反向翻译同样受支持。源语言默认按书写系统自动识别（中文、日语、韩语、俄语、阿拉伯语等非拉丁文字开箱即用），也可以指定具体语言代码。若安装了相应的 Tree-sitter 解析器，插件会通过语法节点识别注释；否则使用 `commentstring` 和内置注释标记回退机制。
 
 ![Neovim](https://img.shields.io/badge/Neovim-%3E%3D0.10-57A143?logo=neovim&logoColor=white)
-![Version](https://img.shields.io/badge/version-0.3-blue)
+![Version](https://img.shields.io/badge/version-0.4-blue)
 
 ## 功能特性
 
-- **代码注释翻译（v0.3）**
+- **代码注释翻译（v0.4）**
   - `manual` 模式：翻译光标下的注释、可视选区中的注释或缓冲区中的全部注释。
-  - `auto` 模式：退出插入模式后翻译本次插入会话中涉及的注释，支持防抖和过期缓冲区保护。
+  - `auto` 模式：退出插入模式后翻译本次插入会话中涉及的注释，支持防抖和注释级变更检测。
+  - `source_lang = "auto"`（默认）识别任意非拉丁书写系统；设为 `"ja"`、`"ko"`、`"ru"`、`"fr"` 等可限定源语言。
   - 优先使用 Tree-sitter 识别注释，并提供通用的 `commentstring` 回退方案。
   - 保留注释标记、缩进、块注释装饰（`/*`、`*`、`*/`）、行内注释、TODO/FIXME 标签和代码标识符。
   - 自动跳过 ESLint、TypeScript、NoQA、NoLint、SPDX 和 Vim modeline 等工具指令。
@@ -131,7 +132,7 @@ require("magpie").setup({
 
 ### 反向翻译
 
-`target_lang` 控制翻译方向。默认将中文注释翻译为英文；设为 `"zh-CN"` 可将英文注释翻译为中文：
+`target_lang` 控制翻译方向。默认把任意语言的注释翻译为英文（`source_lang = "auto"` 自动识别所有非拉丁书写系统）；把 `target_lang` 设为 `"zh-CN"` 等非拉丁语言代码即可反向翻译。拉丁书写系统语言（法语、德语、西班牙语等）需显式设置 `source_lang` 代码，此时按“含拉丁字母即翻译”匹配——LLM 提供商通常会把已是英文的注释原样保留。
 
 ```lua
 require("magpie").setup({
@@ -204,7 +205,7 @@ require("magpie").setup({
 
 注释会发送到已配置的翻译服务。若注释可能包含密钥或敏感信息，可设置 `comment_translation.enabled = false` 或运行 `:MagpieCommentMode off`。
 
-自动模式只发送包含中文（或反向模式中的英文）的注释，不会上传整个缓冲区。超长注释会按 `max_chars` 被跳过；不支持注释语法且无法识别文件类型的内容不会处理。
+自动模式只发送以非拉丁书写系统书写（拉丁源语言或反向模式下为拉丁文本）的注释，不会上传整个缓冲区。超长注释会按 `max_chars` 被跳过；不支持注释语法且无法识别文件类型的内容不会处理。
 
 ## 快速开始
 
@@ -338,7 +339,7 @@ require("magpie").setup({
 require("magpie").setup({})
 ```
 
-写作时自动将中文注释翻译为英文：
+写作时自动把注释翻译为英文：
 
 ```lua
 require("magpie").setup({

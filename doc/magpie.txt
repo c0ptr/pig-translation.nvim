@@ -27,9 +27,10 @@ Available providers: ChatGPT, Copilot, Gemini, DeepSeek, and Youdao.
 The plugin creates a non-focusable native floating window showing the source
 text, IPA pronunciation (for English words), and translation.
 
-Since v0.3 it also translates code comments.  By default comment translation is
-in manual mode; set `comment_translation.mode = "auto"` to translate Chinese
-comments when leaving Insert mode.  See |magpie-comments|.
+Since v0.4 it also translates code comments.  By default comment translation
+is in manual mode; set `comment_translation.mode = "auto"` to translate
+comments when leaving Insert mode.  The source language is auto-detected by
+script (any non-Latin writing system); see |magpie-comments|.
 
 ==============================================================================
 2. Commands                                                *magpie-commands*
@@ -105,8 +106,8 @@ made by mouse drag is translated when the mouse button is released.
     comment_translation = {
       enabled = true,
       mode = "manual",      -- "manual" or "auto"
-      target_lang = "en",   -- Chinese comments -> English
-      source_lang = "auto",
+      target_lang = "en",   -- translate comments into English
+      source_lang = "auto", -- any non-Latin script, or "ja" "ko" "ru" "fr"...
       filetypes = nil,
       exclude_filetypes = {
         "checkhealth", "diff", "gitcommit", "gitrebase", "help",
@@ -123,7 +124,10 @@ made by mouse drag is translated when the mouse button is released.
 <
 `target_lang` for ordinary word translation defaults to "zh-CN"; comment
 translation has its own `comment_translation.target_lang`, which defaults to
-"en".  Set it to "zh-CN" to translate English comments into Chinese.
+"en".  `source_lang = "auto"` (the default) detects any non-Latin script;
+set `target_lang` to "zh-CN" to translate English comments into Chinese.
+Latin-script languages need an explicit `source_lang` code and then match any
+Latin text.
 
 A bundled list of the ~2000 most common English words is checked before any
 network request when `local_dictionary.enabled = true` (default) and
@@ -162,9 +166,10 @@ Modes:
             Insert session when you leave Insert mode (including the comment
             under the cursor).  This catches a comment written before you
             moved on to code on the next line.  The request is debounced by
-            `debounce_ms`; if the buffer changes while the request is in
-            flight, the translation is discarded instead of corrupting shifted
-            text.  Auto mode never scans and rewrites the whole buffer.
+            `debounce_ms`; unrelated edits do not cancel it.  The translation
+            applies only when the comment itself is unchanged, and results
+            that arrive while still typing are applied on InsertLeave.  Auto
+            mode never scans and rewrites the whole buffer.
             Translation is asynchronous: if you save immediately after leaving
             Insert mode, wait for the translation and write again.  Magpie
             warns when a translation lands right after a write.

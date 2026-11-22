@@ -515,7 +515,7 @@ end, "Russian comment should translate with auto source: " .. vim.inspect(lines_
 -- an explicit source language restricts detection to its script
 translate.setup(comment_options({ source_lang = "ja" }))
 local ja_skip_calls = mock_translation("should not be used")
-local ja_skip_buffer = new_comment_buffer("lua", { "-- Привет мир", "local js_a = 1" })
+new_comment_buffer("lua", { "-- Привет мир", "local js_a = 1" })
 vim.api.nvim_win_set_cursor(0, { 1, 3 })
 translate.translate_comment()
 vim.wait(100, function()

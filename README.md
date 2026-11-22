@@ -194,8 +194,8 @@ require("magpie").setup({
   comment_translation = {
     enabled = true,
     mode = "manual",        -- "manual" or "auto"
-    target_lang = "en",     -- Chinese -> English; use "zh-CN" for the reverse
-    source_lang = "auto",   -- provider hint; "auto" is usually best
+    target_lang = "en",     -- translate comments into English
+    source_lang = "auto",   -- "auto" = any non-Latin script, or e.g. "ja", "ko", "ru", "fr"
     filetypes = nil,        -- nil = all filetypes; a list restricts the feature
     exclude_filetypes = {   -- skipped even when filetypes is nil
       "checkhealth", "diff", "gitcommit", "gitrebase", "help", "lspinfo",

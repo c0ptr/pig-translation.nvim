@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.4.0
+
+### Added
+
+- **Multi-language comment translation.** `comment_translation.source_lang`
+  defaults to `"auto"`, which detects any non-Latin writing system — Chinese,
+  Japanese, Korean, Russian, Greek, Arabic, Hebrew, Thai, Devanagari and CJK
+  punctuation — instead of only Chinese.  Explicit codes such as `"ja"`,
+  `"ko"`, `"ru"` or `"fr"` restrict detection to that language's script.
+- Latin-script sources (`"fr"`, `"de"`, `"es"`, ...) match any Latin text;
+  LLM backends usually leave already-English comments unchanged.
+- Reverse translation (`target_lang = "zh-CN"` and other non-Latin targets)
+  skips comments already written in the target script.
+- LLM prompts name languages in human-readable form; with `source_lang =
+  "auto"` the prompt asks the model to detect the source language itself,
+  for single and batched requests alike.
+- Providers now receive `source_lang = "auto"` for auto-detection (Youdao
+  gets `from=auto` instead of a hard-coded Chinese source).
+
+### Fixed
+
+- `util.has_latin` also matches Latin-1 accented letters (e.g. `é`), so
+  Latin-script comments without any ASCII letters are still detected.
+
 ## v0.3.0
 
 ### Added
