@@ -1,9 +1,9 @@
-local util = require("pig_translation.util")
-local chatgpt = require("pig_translation.providers.chatgpt")
-local copilot = require("pig_translation.providers.copilot")
-local deepseek = require("pig_translation.providers.deepseek")
-local gemini = require("pig_translation.providers.gemini")
-local youdao = require("pig_translation.providers.youdao")
+local util = require("pig-translation.util")
+local chatgpt = require("pig-translation.providers.chatgpt")
+local copilot = require("pig-translation.providers.copilot")
+local deepseek = require("pig-translation.providers.deepseek")
+local gemini = require("pig-translation.providers.gemini")
+local youdao = require("pig-translation.providers.youdao")
 
 local M = {}
 

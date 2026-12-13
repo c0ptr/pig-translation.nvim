@@ -1,4 +1,4 @@
-local chat = require("pig_translation.providers.chat")
+local chat = require("pig-translation.providers.chat")
 
 local M = {}
 

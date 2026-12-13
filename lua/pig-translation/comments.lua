@@ -1,10 +1,10 @@
-local engine = require("pig_translation.engine")
-local util = require("pig_translation.util")
-local chat = require("pig_translation.providers.chat")
+local engine = require("pig-translation.engine")
+local util = require("pig-translation.util")
+local chat = require("pig-translation.providers.chat")
 
 local M = {}
 
-M.DELIMITER = "@@PIG_TRANSLATION@@"
+M.DELIMITER = "@@PIG-TRANSLATION@@"
 
 local state = {
     options = nil,
@@ -16,8 +16,8 @@ local state = {
     pending_applies = {},
 }
 
-local apply_namespace = vim.api.nvim_create_namespace("pig_translation-comment-apply")
-local insert_namespace = vim.api.nvim_create_namespace("pig_translation-comment-insert")
+local apply_namespace = vim.api.nvim_create_namespace("pig-translation-comment-apply")
+local insert_namespace = vim.api.nvim_create_namespace("pig-translation-comment-insert")
 
 -- Closing delimiters are matched after the opening delimiter.  Lua long
 -- brackets (--[[ ... ]], --[=[ ... ]=]) are handled separately.
@@ -1390,7 +1390,7 @@ local function choose_delimiter(items)
     local delimiter = M.DELIMITER
     for _, item in ipairs(items) do
         if item.comment.text:find(delimiter, 1, true) then
-            delimiter = "@@PIG_TRANSLATION_" .. util.hash_hex(table.concat({ item.comment.text, tostring(#items) }, "\n")) .. "@@"
+            delimiter = "@@PIG-TRANSLATION_" .. util.hash_hex(table.concat({ item.comment.text, tostring(#items) }, "\n")) .. "@@"
             break
         end
     end

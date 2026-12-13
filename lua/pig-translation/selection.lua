@@ -1,4 +1,4 @@
-local util = require("pig_translation.util")
+local util = require("pig-translation.util")
 
 local M = {}
 

@@ -1,4 +1,4 @@
-# pig-translation.nvim · v0.4
+# pig-translation · v0.4
 
 [中文文档](README.zh-CN.md) | [English](README.md)
 
@@ -24,8 +24,8 @@ more all work out of the box.
 
 ```lua
 {
-  "c0ptr/pig-translation.nvim",
-  main = "pig_translation",
+  "c0ptr/pig-translation",
+  main = "pig-translation",
   event = "VeryLazy",
   opts = {},
 }
@@ -38,7 +38,7 @@ and comments need a provider key — any one of ChatGPT, Copilot, Gemini,
 DeepSeek, or Youdao:
 
 ```lua
-require("pig_translation").setup({
+require("pig-translation").setup({
   provider = "deepseek", -- chatgpt | copilot | gemini | deepseek | youdao
 
   -- Translate Chinese/Japanese/Korean/... comments into English as you write.

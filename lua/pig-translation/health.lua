@@ -18,7 +18,7 @@ end
 
 local function check_local_dictionary()
     local ok, size = pcall(function()
-        return require("pig_translation.dict").size()
+        return require("pig-translation.dict").size()
     end)
     if not ok then
         vim.health.error("local dictionary failed to load")
@@ -41,11 +41,11 @@ local function check_provider(name, env, optional)
 end
 
 local function check_comment_translation()
-    local ok, pig_translation = pcall(require, "pig_translation")
-    if not ok or not pig_translation._configured or not pig_translation._config then
-        vim.health.info("comment translation: `require(\"pig_translation\").setup()` has not run yet")
+    local ok, plugin = pcall(require, "pig-translation")
+    if not ok or not plugin._configured or not plugin._config then
+        vim.health.info("comment translation: `require(\"pig-translation\").setup()` has not run yet")
     else
-        local config = pig_translation._config.comment_translation
+        local config = plugin._config.comment_translation
         if not config.enabled then
             vim.health.info("comment translation is disabled")
         else

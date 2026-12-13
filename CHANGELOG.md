@@ -39,7 +39,7 @@
     extmarks so a comment written before continuing with code is still caught.
     It never rewrites the whole buffer automatically.
 - `:PigTranslationCommentMode [auto|manual|toggle|off]` for runtime mode switching and
-  `require("pig_translation").comment_mode()` for statusline components.
+  `require("pig-translation").comment_mode()` for statusline components.
 - `:PigTranslationCommentsCheck` lists translatable comments in the quickfix list and
   marks skipped directives.
 - Comment detection through tree-sitter (`comment`, `line_comment`,
@@ -73,7 +73,7 @@
 
 ### Changed
 
-- Translation request handling moved into a shared `pig_translation.engine` module used
+- Translation request handling moved into a shared `pig-translation.engine` module used
   by word and comment translation. Careful users of the public API are
   unaffected; provider behavior, deduplication, cancellation, streaming, and
   disk caching are preserved.

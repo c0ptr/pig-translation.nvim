@@ -1,6 +1,6 @@
 local M = {}
 
-local namespace = vim.api.nvim_create_namespace("pig_translation-ui")
+local namespace = vim.api.nvim_create_namespace("pig-translation-ui")
 local state = { buffer = nil, window = nil }
 
 local function valid_window()
@@ -67,7 +67,7 @@ local function render(lines, highlights, anchor, config)
     if not valid_buffer() then
         state.buffer = vim.api.nvim_create_buf(false, true)
         vim.bo[state.buffer].bufhidden = "wipe"
-        vim.bo[state.buffer].filetype = "pig_translation"
+        vim.bo[state.buffer].filetype = "pig-translation"
     end
 
     vim.bo[state.buffer].modifiable = true

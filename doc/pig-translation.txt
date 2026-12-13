@@ -1,4 +1,4 @@
-*pig-translation.nvim*             Translate words, selections and code comments in Neovim
+*pig-translation*             Translate words, selections and code comments in Neovim
 
 ==============================================================================
 Contents                                                           *pig-translation*
@@ -17,8 +17,8 @@ Contents                                                           *pig-translat
 Requires Neovim 0.10+ and curl; network access is only needed for text
 outside the bundled dictionary and cache.  With lazy.nvim: >lua
   {
-    "your-name/pig-translation.nvim",
-    main = "pig_translation",
+    "your-name/pig-translation",
+    main = "pig-translation",
     opts = {},
   }
 <
@@ -88,7 +88,7 @@ made by mouse drag is translated when the mouse button is released.
 4. Configuration                                           *pig-translation-config*
 
 >lua
-  require("pig_translation").setup({
+  require("pig-translation").setup({
     target_lang = "zh-CN",
     source_lang = "auto",
     provider = "chatgpt", -- "chatgpt", "copilot", "gemini", "deepseek" or "youdao"
@@ -187,7 +187,7 @@ Comments longer than `max_chars` are skipped, and `exclude_filetypes` prevents
 PigTranslation from touching documentation or non-code buffers.
 
 For a statusline: >lua
-  require("pig_translation").comment_mode()  -- "auto", "manual" or "off"
+  require("pig-translation").comment_mode()  -- "auto", "manual" or "off"
 <
 
 ==============================================================================
@@ -207,18 +207,18 @@ with `youdao.app_key`/`youdao.app_secret` or $YOUDAO_APP_KEY/$YOUDAO_APP_SECRET.
 7. API                                                          *pig-translation-api*
 
 >lua
-  local pig-translation = require("pig_translation")
-  pig_translation.translate("hello")
-  pig_translation.translate_cursor()
-  pig_translation.translate_visual()
-  pig_translation.translate_comment()          -- comment under cursor / Visual range
-  pig_translation.translate_comment({ range = { 4, 9 } })
-  pig_translation.translate_comments()         -- all comments in the buffer
-  pig_translation.check_comments({ open = false })
-  pig_translation.comment_mode()               -- "auto", "manual" or "off"
-  pig_translation.set_comment_mode("auto")
-  pig_translation.close()
-  pig_translation.version                      -- "0.3.0"
+  local pig = require("pig-translation")
+  pig.translate("hello")
+  pig.translate_cursor()
+  pig.translate_visual()
+  pig.translate_comment()          -- comment under cursor / Visual range
+  pig.translate_comment({ range = { 4, 9 } })
+  pig.translate_comments()         -- all comments in the buffer
+  pig.check_comments({ open = false })
+  pig.comment_mode()               -- "auto", "manual" or "off"
+  pig.set_comment_mode("auto")
+  pig.close()
+  pig.version                      -- "0.3.0"
 <
 Run `:checkhealth pig-translation` for diagnostics.  Run the tests headlessly with: >
   nvim --headless --clean -i NONE -u tests/init.lua

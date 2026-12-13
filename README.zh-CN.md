@@ -1,4 +1,4 @@
-# pig-translation.nvim · v0.4
+# pig-translation · v0.4
 
 [中文文档](README.zh-CN.md) | [English](README.md)
 
@@ -19,8 +19,8 @@ Neovim 异步翻译插件：翻译光标下的单词、选中的文本；写代�
 
 ```lua
 {
-  "c0ptr/pig-translation.nvim",
-  main = "pig_translation",
+  "c0ptr/pig-translation",
+  main = "pig-translation",
   event = "VeryLazy",
   opts = {},
 }
@@ -31,7 +31,7 @@ Neovim 异步翻译插件：翻译光标下的单词、选中的文本；写代�
 常用单词可离线即时翻译（内置词典）；句子和注释翻译需要一个服务密钥（ChatGPT / Copilot / Gemini / DeepSeek / 有道 任选其一）：
 
 ```lua
-require("pig_translation").setup({
+require("pig-translation").setup({
   provider = "deepseek", -- chatgpt | copilot | gemini | deepseek | youdao
 
   -- 写代码时把中日韩俄等语言的注释自动翻译成英文

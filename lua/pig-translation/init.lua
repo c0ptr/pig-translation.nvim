@@ -1,11 +1,11 @@
-local config_module = require("pig_translation.config")
-local comments = require("pig_translation.comments")
-local dictionary = require("pig_translation.providers.dictionary")
-local engine = require("pig_translation.engine")
-local selection = require("pig_translation.selection")
-local ui = require("pig_translation.ui")
-local util = require("pig_translation.util")
-local dict = require("pig_translation.dict")
+local config_module = require("pig-translation.config")
+local comments = require("pig-translation.comments")
+local dictionary = require("pig-translation.providers.dictionary")
+local engine = require("pig-translation.engine")
+local selection = require("pig-translation.selection")
+local ui = require("pig-translation.ui")
+local util = require("pig-translation.util")
+local dict = require("pig-translation.dict")
 
 local M = {
     _configured = false,
@@ -17,7 +17,7 @@ local M = {
 
 local mouse_move = vim.api.nvim_replace_termcodes("<MouseMove>", true, false, true)
 local left_release = vim.api.nvim_replace_termcodes("<LeftRelease>", true, false, true)
-local input_namespace = vim.api.nvim_create_namespace("pig_translation-input")
+local input_namespace = vim.api.nvim_create_namespace("pig-translation-input")
 local saved_mousemoveevent
 
 local function anchor_from_mouse()

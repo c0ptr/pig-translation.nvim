@@ -9,7 +9,7 @@ local function assert_equal(expected, actual, message)
   end
 end
 
-local selection = require("pig_translation.selection")
+local selection = require("pig-translation.selection")
 local buffer = vim.api.nvim_get_current_buf()
 vim.api.nvim_buf_set_lines(buffer, 0, -1, false, { "A hello-world example" })
 vim.api.nvim_win_set_cursor(0, { 1, 3 })
@@ -19,7 +19,7 @@ assert_equal(nil, selection.word_at_position(0, 0, 1), "spaces are not words")
 
 local original_system = vim.system
 
-local chatgpt = require("pig_translation.providers.chatgpt")
+local chatgpt = require("pig-translation.providers.chatgpt")
 local chatgpt_result
 vim.system = function(_, _, callback)
   callback({
@@ -42,7 +42,7 @@ assert(vim.wait(1000, function()
 end), "ChatGPT callback timed out")
 assert_equal("你好", chatgpt_result.translation)
 
-local copilot = require("pig_translation.providers.copilot")
+local copilot = require("pig-translation.providers.copilot")
 local copilot_result
 copilot.translate("hello", {
   source_lang = "auto",
@@ -57,7 +57,7 @@ assert(vim.wait(1000, function()
 end), "Copilot callback timed out")
 assert_equal("你好", copilot_result.translation)
 
-local gemini = require("pig_translation.providers.gemini")
+local gemini = require("pig-translation.providers.gemini")
 local gemini_result
 vim.system = function(_, _, callback)
   callback({
@@ -80,7 +80,7 @@ assert(vim.wait(1000, function()
 end), "Gemini callback timed out")
 assert_equal("你好", gemini_result.translation)
 
-local deepseek = require("pig_translation.providers.deepseek")
+local deepseek = require("pig-translation.providers.deepseek")
 local deepseek_result
 vim.system = function(_, _, callback)
   callback({
@@ -103,7 +103,7 @@ assert(vim.wait(1000, function()
 end), "DeepSeek callback timed out")
 assert_equal("你好", deepseek_result.translation)
 
-local youdao = require("pig_translation.providers.youdao")
+local youdao = require("pig-translation.providers.youdao")
 local youdao_result
 vim.system = function(_, _, callback)
   callback({
@@ -127,14 +127,14 @@ end), "Youdao callback timed out")
 assert_equal("你好", youdao_result.translation)
 assert_equal("en", youdao_result.detected_source_lang)
 
-local config_module = require("pig_translation.config")
+local config_module = require("pig-translation.config")
 local built, build_error = pcall(config_module.build, { hover = { delay_ms = -1 } })
 assert_equal(false, built, "negative hover.delay_ms should be rejected")
 assert(type(build_error) == "string" and build_error:match("hover.delay_ms") ~= nil, "error should name the invalid option")
 assert_equal("youdao", config_module.build({ provider = "youdao" }).provider, "youdao provider should be accepted")
 
-local ui = require("pig_translation.ui")
-local options = require("pig_translation.config").build({
+local ui = require("pig-translation.ui")
+local options = require("pig-translation.config").build({
   hover = { enabled = false },
   mouse_selection = { enabled = false },
 })
@@ -149,7 +149,7 @@ assert(ui.is_open(), "result should update to a buffer-relative floating window"
 ui.close()
 assert(not ui.is_open(), "floating window should close")
 
-local translate = require("pig_translation")
+local translate = require("pig-translation")
 vim.system = function(_, _, callback)
   callback({
     code = 0,
@@ -177,10 +177,10 @@ end), "Visual translation should open a result window")
 translate.close()
 
 vim.system = original_system
-local util_module = require("pig_translation.util")
+local util_module = require("pig-translation.util")
 assert_equal("hello world", util_module.normalize_text("  hello   world  "), "normalize_text should trim and collapse whitespace")
 
-local dict_module = require("pig_translation.dict")
+local dict_module = require("pig-translation.dict")
 assert(dict_module.size() >= 1000, "local dictionary should bundle at least 1000 words")
 local hello_entry = dict_module.lookup("hello")
 assert(hello_entry and hello_entry.zh ~= "", "hello should be in the local dictionary")
@@ -287,7 +287,7 @@ end), "streaming request should deliver the accumulated translation")
 -- ===========================================================================
 -- v0.3: comment translation
 -- ===========================================================================
-local comments = require("pig_translation.comments")
+local comments = require("pig-translation.comments")
 
 local function comment_options(overrides)
   local comment_translation = {
@@ -355,7 +355,7 @@ local function wait_for(predicate, message)
 end
 
 -- util helpers
-util_module = util_module or require("pig_translation.util")
+util_module = util_module or require("pig-translation.util")
 assert(util_module.has_chinese("中文注释"), "has_chinese should detect Han characters")
 assert(not util_module.has_chinese("plain English"), "has_chinese should ignore Latin text")
 assert(not util_module.has_chinese("こんにちは"), "has_chinese should not classify Kana as Chinese")
@@ -369,7 +369,7 @@ assert(util_module.has_latin("é"), "has_latin should match Latin-1 letters")
 assert_equal("first\nsecond", util_module.normalize_block(" first \n  second  "), "normalize_block should keep line structure")
 
 -- config validation and list replacement
-local comment_config_module = require("pig_translation.config")
+local comment_config_module = require("pig-translation.config")
 local bad_mode_ok = pcall(comment_config_module.build, { comment_translation = { mode = "sometimes" } })
 assert_equal(false, bad_mode_ok, "invalid comment_translation.mode should be rejected")
 local bad_batch_ok, bad_batch_error = pcall(comment_config_module.build, { comment_translation = { max_batch = 0 } })
@@ -403,7 +403,7 @@ vim.system = function(args, opts, callback)
   })
   return { kill = function() end }
 end
-local chatgpt_provider = require("pig_translation.providers.chatgpt")
+local chatgpt_provider = require("pig-translation.providers.chatgpt")
 local prompt_done = false
 chatgpt_provider.translate("hello", {
   source_lang = "zh",
@@ -851,5 +851,5 @@ translate.set_comment_mode("manual")
 assert_equal("manual", translate.comment_mode(), "set_comment_mode should switch back to manual")
 assert_equal(2, vim.fn.exists(":PigTranslationCommentMode"), "the PigTranslationCommentMode command should exist")
 
-print("pig_translation tests passed")
+print("pig-translation tests passed")
 vim.cmd("quitall!")
