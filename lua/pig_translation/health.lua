@@ -4,7 +4,7 @@ local function check_version()
     if vim.fn.has("nvim-0.10") == 1 then
         vim.health.ok("Neovim version is supported")
     else
-        vim.health.error("Magpie requires Neovim 0.10 or newer")
+        vim.health.error("PigTranslation requires Neovim 0.10 or newer")
     end
 end
 
@@ -12,13 +12,13 @@ local function check_curl()
     if vim.fn.executable("curl") == 1 then
         vim.health.ok("`curl` is available")
     else
-        vim.health.error("`curl` is not on $PATH; Magpie needs it for network requests")
+        vim.health.error("`curl` is not on $PATH; PigTranslation needs it for network requests")
     end
 end
 
 local function check_local_dictionary()
     local ok, size = pcall(function()
-        return require("magpie.dict").size()
+        return require("pig_translation.dict").size()
     end)
     if not ok then
         vim.health.error("local dictionary failed to load")
@@ -41,11 +41,11 @@ local function check_provider(name, env, optional)
 end
 
 local function check_comment_translation()
-    local ok, magpie = pcall(require, "magpie")
-    if not ok or not magpie._configured or not magpie._config then
-        vim.health.info("comment translation: `require(\"magpie\").setup()` has not run yet")
+    local ok, pig_translation = pcall(require, "pig_translation")
+    if not ok or not pig_translation._configured or not pig_translation._config then
+        vim.health.info("comment translation: `require(\"pig_translation\").setup()` has not run yet")
     else
-        local config = magpie._config.comment_translation
+        local config = pig_translation._config.comment_translation
         if not config.enabled then
             vim.health.info("comment translation is disabled")
         else
@@ -60,7 +60,7 @@ local function check_comment_translation()
 end
 
 function M.check()
-    vim.health.start("Magpie")
+    vim.health.start("pig-translation")
     check_version()
     check_curl()
     check_local_dictionary()

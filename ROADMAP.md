@@ -7,8 +7,8 @@ usage. Items marked **v0.3** are already implemented.
 
 - **v0.3** Comment translation (manual and automatic modes).
 - **v0.3** Tree-sitter plus `commentstring` comment detection.
-- **v0.3** `:MagpieComment`, `:MagpieComments`, `:MagpieCommentsCheck`,
-  `:MagpieCommentMode`.
+- **v0.3** `:PigTranslationComment`, `:PigTranslationComments`, `:PigTranslationCommentsCheck`,
+  `:PigTranslationCommentMode`.
 - **v0.3** Batched translation and per-comment fallback.
 - **v0.3** Tool-directive skipping and stale-buffer protection.
 - **v0.3** Shared translation engine with custom prompts and block-aware cache
@@ -23,13 +23,13 @@ usage. Items marked **v0.3** are already implemented.
    review.
 
 2. **Project glossary and translation memory.**
-   A project-local glossary (for example `.magpie/glossary.json`) for consistent
+   A project-local glossary (for example `.pig-translation/glossary.json`) for consistent
    terminology: "功能" -> "feature", "缓存" -> "cache", product names that must
    not be translated. Reuse previous translations for identical sentences and
    let users edit/approve them.
 
 3. **Project-level configuration and filters.**
-   A `.magpie.json`/`.magpie.lua` file per repository: target language, skip
+   A `.pig-translation.json`/`.pig-translation.lua` file per repository: target language, skip
    patterns, protected filetypes, generated-file detection, and branch rules.
    Respect `.gitignore` and skip vendored/minified/generated files by default.
 
@@ -40,7 +40,7 @@ usage. Items marked **v0.3** are already implemented.
    localization files and embedded Markdown separately.
 
 5. **Review workflow.**
-   `:MagpieReview` opens a list (quickfix, telescope, or snacks picker) of all
+   `:PigTranslationReview` opens a list (quickfix, telescope, or snacks picker) of all
    Chinese comments with actions: translate, accept, reject, edit, jump to
    context. Optional diagnostics (`vim.diagnostic`) mark untranslated comments
    in the sign column.
@@ -66,20 +66,20 @@ usage. Items marked **v0.3** are already implemented.
    languages.
 
 10. **Statusline and notifications.**
-    A compact status component showing `magpie:auto`, pending requests, and
+    A compact status component showing `pig-translation:auto`, pending requests, and
     per-buffer counts of untranslated comments.
 
 ## Beyond comments
 
 11. **Commit message and PR description translation.**
-    `:MagpieCommit` / a `gitcommit` filetype hook to translate a Chinese commit
+    `:PigTranslationCommit` / a `gitcommit` filetype hook to translate a Chinese commit
     message to English while preserving Conventional Commits prefixes and
     trailers.
 
 12. **Identifier and string explanations.**
     Translate or explain English identifiers and UI strings for Chinese
-    developers (`MagpieExplainName`), and help choose English names for Chinese
-    concepts (`MagpieName`). Do not rename automatically without confirmation.
+    developers (`PigTranslationExplainName`), and help choose English names for Chinese
+    concepts (`PigTranslationName`). Do not rename automatically without confirmation.
 
 13. **Documentation translation.**
     A separate mode for Markdown/AsciiDoc prose with code fences protected; do
@@ -99,10 +99,10 @@ usage. Items marked **v0.3** are already implemented.
 
 16. **Queue, retries, and rate limiting.**
     A small request queue with exponential backoff, rate limiting, cancellation
-    on `:MagpieClose`/mode change, and a `:MagpieQueue` diagnostic view.
+    on `:PigTranslationClose`/mode change, and a `:PigTranslationQueue` diagnostic view.
 
 17. **Cache management.**
-    `:MagpieCacheClear`, cache statistics, per-project cache scoping, and a
+    `:PigTranslationCacheClear`, cache statistics, per-project cache scoping, and a
     way to remove a bad translation from both memory and disk caches.
 
 18. **Testing and CI hardening.**

@@ -1,9 +1,9 @@
-local util = require("magpie.util")
-local chatgpt = require("magpie.providers.chatgpt")
-local copilot = require("magpie.providers.copilot")
-local deepseek = require("magpie.providers.deepseek")
-local gemini = require("magpie.providers.gemini")
-local youdao = require("magpie.providers.youdao")
+local util = require("pig_translation.util")
+local chatgpt = require("pig_translation.providers.chatgpt")
+local copilot = require("pig_translation.providers.copilot")
+local deepseek = require("pig_translation.providers.deepseek")
+local gemini = require("pig_translation.providers.gemini")
+local youdao = require("pig_translation.providers.youdao")
 
 local M = {}
 
@@ -78,7 +78,7 @@ local function disk_save()
     vim.fn.mkdir(state.disk.path, "p")
     local file, open_error = io.open(state.disk.path .. "/cache.json", "w")
     if not file then
-        util.notify("Magpie: cannot write disk cache: " .. tostring(open_error), vim.log.levels.WARN)
+        util.notify("PigTranslation: cannot write disk cache: " .. tostring(open_error), vim.log.levels.WARN)
         return
     end
     file:write(vim.json.encode(payload))

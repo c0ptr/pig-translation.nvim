@@ -1,4 +1,4 @@
-# Magpie.nvim · v0.4
+# pig-translation.nvim · v0.4
 
 [中文文档](README.zh-CN.md) | [English](README.md)
 
@@ -24,8 +24,8 @@ more all work out of the box.
 
 ```lua
 {
-  "c0ptr/magpie.nvim",
-  main = "magpie",
+  "c0ptr/pig-translation.nvim",
+  main = "pig_translation",
   event = "VeryLazy",
   opts = {},
 }
@@ -38,7 +38,7 @@ and comments need a provider key — any one of ChatGPT, Copilot, Gemini,
 DeepSeek, or Youdao:
 
 ```lua
-require("magpie").setup({
+require("pig_translation").setup({
   provider = "deepseek", -- chatgpt | copilot | gemini | deepseek | youdao
 
   -- Translate Chinese/Japanese/Korean/... comments into English as you write.
@@ -59,11 +59,11 @@ That's it. Keys are read from environment variables (`DEEPSEEK_API_KEY`,
 | `<leader>tw` | translate word under cursor / Visual selection |
 | `<leader>tc` | translate comment under cursor / selection |
 | `<leader>tC` | translate all comments in the buffer |
-| `:Magpie [text]` | translate text, selection, or the word under cursor |
-| `:MagpieComment` | translate the comment at point (also `:4,9MagpieComment`) |
-| `:MagpieComments` | translate every comment in the buffer |
-| `:MagpieCommentMode [auto\|manual\|toggle\|off]` | switch comment mode |
-| `:MagpieCommentsCheck` | list translatable comments in quickfix |
+| `:PigTranslation [text]` | translate text, selection, or the word under cursor |
+| `:PigTranslationComment` | translate the comment at point (also `:4,9PigTranslationComment`) |
+| `:PigTranslationComments` | translate every comment in the buffer |
+| `:PigTranslationCommentMode [auto\|manual\|toggle\|off]` | switch comment mode |
+| `:PigTranslationCommentsCheck` | list translatable comments in quickfix |
 
 ## Features
 
@@ -92,7 +92,7 @@ for precise comment detection.
 
 - Comments are sent to the configured provider; disable with
   `comment_translation = { enabled = false }`.
-- Full option reference: `:help magpie` ([doc/magpie.txt](doc/magpie.txt)).
+- Full option reference: `:help pig-translation` ([doc/pig-translation.txt](doc/pig-translation.txt)).
 - Releases: [CHANGELOG.md](CHANGELOG.md). Roadmap: [ROADMAP.md](ROADMAP.md).
 
 ## License

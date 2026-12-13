@@ -1,5 +1,5 @@
-local util = require("magpie.util")
-local chat = require("magpie.providers.chat")
+local util = require("pig_translation.util")
+local chat = require("pig_translation.providers.chat")
 
 local M = {}
 

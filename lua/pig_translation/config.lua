@@ -202,22 +202,22 @@ local function validate(options)
     })
 
     if options.hover.delay_ms < 0 then
-        error("Magpie: hover.delay_ms must not be negative")
+        error("PigTranslation: hover.delay_ms must not be negative")
     end
     if options.cache.max_entries < 0 then
-        error("Magpie: cache.max_entries must not be negative")
+        error("PigTranslation: cache.max_entries must not be negative")
     end
     if options.cache.max_disk_entries < 0 then
-        error("Magpie: cache.max_disk_entries must not be negative")
+        error("PigTranslation: cache.max_disk_entries must not be negative")
     end
     if comment_translation.debounce_ms < 0 then
-        error("Magpie: comment_translation.debounce_ms must not be negative")
+        error("PigTranslation: comment_translation.debounce_ms must not be negative")
     end
     if comment_translation.max_batch < 1 then
-        error("Magpie: comment_translation.max_batch must be at least 1")
+        error("PigTranslation: comment_translation.max_batch must be at least 1")
     end
     if comment_translation.max_chars < 1 then
-        error("Magpie: comment_translation.max_chars must be at least 1")
+        error("PigTranslation: comment_translation.max_chars must be at least 1")
     end
 end
 
@@ -247,10 +247,10 @@ function M.build(options)
     merged.youdao.app_key = merged.youdao.app_key or vim.env.YOUDAO_APP_KEY
     merged.youdao.app_secret = merged.youdao.app_secret or vim.env.YOUDAO_APP_SECRET
     if merged.cache.dir == nil or merged.cache.dir == "" then
-        merged.cache.dir = vim.fn.stdpath("data") .. "/magpie"
+        merged.cache.dir = vim.fn.stdpath("data") .. "/pig-translation"
     end
     if merged.local_dictionary.user_file == nil or merged.local_dictionary.user_file == "" then
-        merged.local_dictionary.user_file = vim.fn.stdpath("config") .. "/magpie-dict.txt"
+        merged.local_dictionary.user_file = vim.fn.stdpath("config") .. "/pig-translation-dict.txt"
     end
     validate(merged)
     return merged

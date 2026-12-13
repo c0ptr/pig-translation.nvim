@@ -1,4 +1,4 @@
-local util = require("magpie.util")
+local util = require("pig_translation.util")
 
 local M = {}
 

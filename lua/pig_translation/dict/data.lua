@@ -1,4 +1,4 @@
--- Generated for Magpie from hermitdave/FrequencyWords top words (MIT)
+-- Generated for PigTranslation from hermitdave/FrequencyWords top words (MIT)
 -- plus curated programming terms. Do not edit by hand.
 return {
     [".net"] = { pos = "n.", ipa = "/ˌdɒt ˈnet/", zh = ".NET（开发平台）" },

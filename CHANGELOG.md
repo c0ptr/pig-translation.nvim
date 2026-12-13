@@ -32,22 +32,22 @@
   comments without touching markers, indentation, block decoration, or
   surrounding code.
 - Comment translation modes:
-  - `manual` (default): `:MagpieComment`, `:MagpieComments`, `<leader>tc`,
+  - `manual` (default): `:PigTranslationComment`, `:PigTranslationComments`, `<leader>tc`,
     `<leader>tC`, Visual selections, and explicit ranges.
   - `auto`: translates the comment blocks touched during the insert session
     after `InsertLeave`, with a configurable debounce. Rows are tracked with
     extmarks so a comment written before continuing with code is still caught.
     It never rewrites the whole buffer automatically.
-- `:MagpieCommentMode [auto|manual|toggle|off]` for runtime mode switching and
-  `require("magpie").comment_mode()` for statusline components.
-- `:MagpieCommentsCheck` lists translatable comments in the quickfix list and
+- `:PigTranslationCommentMode [auto|manual|toggle|off]` for runtime mode switching and
+  `require("pig_translation").comment_mode()` for statusline components.
+- `:PigTranslationCommentsCheck` lists translatable comments in the quickfix list and
   marks skipped directives.
 - Comment detection through tree-sitter (`comment`, `line_comment`,
   `block_comment`, `doc_comment`, `multiline_comment`) with a `commentstring`
   plus common-language marker fallback for filetypes without a parser.
 - Inline trailing comments, multi-line line-comment blocks, block comments,
   Javadoc-style decoration, HTML comments, Lua long-bracket comments, and more.
-- Batched comment translation for `:MagpieComments` (one request for several
+- Batched comment translation for `:PigTranslationComments` (one request for several
   comments, with an automatic per-comment fallback if the response cannot be
   split).
 - Reverse direction support through `comment_translation.target_lang`.
@@ -73,11 +73,11 @@
 
 ### Changed
 
-- Translation request handling moved into a shared `magpie.engine` module used
+- Translation request handling moved into a shared `pig_translation.engine` module used
   by word and comment translation. Careful users of the public API are
   unaffected; provider behavior, deduplication, cancellation, streaming, and
   disk caching are preserved.
-- README and `:help magpie` were rewritten for v0.3, with a dedicated comment
+- README and `:help pig-translation` were rewritten for v0.3, with a dedicated comment
   translation section.
 - The test suite now covers comment detection (fallback and tree-sitter),
   marker-preserving replacement, line-count collapse, batching and fallback,

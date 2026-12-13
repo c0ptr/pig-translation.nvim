@@ -5,7 +5,7 @@ local user_entries = {}
 
 local function load()
     if not data then
-        data = require("magpie.dict.data")
+        data = require("pig_translation.dict.data")
     end
     return data
 end

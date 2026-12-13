@@ -1,11 +1,11 @@
-local config_module = require("magpie.config")
-local comments = require("magpie.comments")
-local dictionary = require("magpie.providers.dictionary")
-local engine = require("magpie.engine")
-local selection = require("magpie.selection")
-local ui = require("magpie.ui")
-local util = require("magpie.util")
-local dict = require("magpie.dict")
+local config_module = require("pig_translation.config")
+local comments = require("pig_translation.comments")
+local dictionary = require("pig_translation.providers.dictionary")
+local engine = require("pig_translation.engine")
+local selection = require("pig_translation.selection")
+local ui = require("pig_translation.ui")
+local util = require("pig_translation.util")
+local dict = require("pig_translation.dict")
 
 local M = {
     _configured = false,
@@ -17,7 +17,7 @@ local M = {
 
 local mouse_move = vim.api.nvim_replace_termcodes("<MouseMove>", true, false, true)
 local left_release = vim.api.nvim_replace_termcodes("<LeftRelease>", true, false, true)
-local input_namespace = vim.api.nvim_create_namespace("magpie-input")
+local input_namespace = vim.api.nvim_create_namespace("pig_translation-input")
 local saved_mousemoveevent
 
 local function anchor_from_mouse()
@@ -147,7 +147,7 @@ local function configure_input_handler()
 end
 
 local function configure_highlights()
-    vim.api.nvim_set_hl(0, "MagpieLabel", { default = true, link = "Title" })
+    vim.api.nvim_set_hl(0, "PigTranslationLabel", { default = true, link = "Title" })
 end
 
 function M.setup(options)

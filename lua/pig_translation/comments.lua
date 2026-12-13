@@ -1,10 +1,10 @@
-local engine = require("magpie.engine")
-local util = require("magpie.util")
-local chat = require("magpie.providers.chat")
+local engine = require("pig_translation.engine")
+local util = require("pig_translation.util")
+local chat = require("pig_translation.providers.chat")
 
 local M = {}
 
-M.DELIMITER = "@@MAGPIE@@"
+M.DELIMITER = "@@PIG_TRANSLATION@@"
 
 local state = {
     options = nil,
@@ -16,8 +16,8 @@ local state = {
     pending_applies = {},
 }
 
-local apply_namespace = vim.api.nvim_create_namespace("magpie-comment-apply")
-local insert_namespace = vim.api.nvim_create_namespace("magpie-comment-insert")
+local apply_namespace = vim.api.nvim_create_namespace("pig_translation-comment-apply")
+local insert_namespace = vim.api.nvim_create_namespace("pig_translation-comment-insert")
 
 -- Closing delimiters are matched after the opening delimiter.  Lua long
 -- brackets (--[[ ... ]], --[=[ ... ]=]) are handled separately.
@@ -168,7 +168,7 @@ local DIRECTIVE_WORDS = {
 local syntax_for
 
 local function notify(message, level)
-    util.notify("Magpie: " .. message, level or vim.log.levels.INFO)
+    util.notify("PigTranslation: " .. message, level or vim.log.levels.INFO)
 end
 
 local function lua_long_pair(text)
@@ -1390,7 +1390,7 @@ local function choose_delimiter(items)
     local delimiter = M.DELIMITER
     for _, item in ipairs(items) do
         if item.comment.text:find(delimiter, 1, true) then
-            delimiter = "@@MAGPIE_" .. util.hash_hex(table.concat({ item.comment.text, tostring(#items) }, "\n")) .. "@@"
+            delimiter = "@@PIG_TRANSLATION_" .. util.hash_hex(table.concat({ item.comment.text, tostring(#items) }, "\n")) .. "@@"
             break
         end
     end
@@ -1706,7 +1706,7 @@ local function register_autocmds()
     if state.augroup then
         pcall(vim.api.nvim_del_augroup_by_id, state.augroup)
     end
-    state.augroup = vim.api.nvim_create_augroup("MagpieCommentTranslation", { clear = true })
+    state.augroup = vim.api.nvim_create_augroup("PigTranslationCommentTranslation", { clear = true })
     if not state.options or not state.options.comment_translation.enabled then
         for bufnr in pairs(state.insert_marks) do
             clear_insert_marks(bufnr)
@@ -2021,7 +2021,7 @@ function M.check(options)
         })
     end
 
-    vim.fn.setqflist({}, " ", { title = "Magpie comments", items = items })
+    vim.fn.setqflist({}, " ", { title = "PigTranslation comments", items = items })
     if #items == 0 then
         notify("no comments found in this buffer", vim.log.levels.INFO)
     else

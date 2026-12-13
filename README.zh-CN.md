@@ -1,4 +1,4 @@
-# Magpie.nvim · v0.4
+# pig-translation.nvim · v0.4
 
 [中文文档](README.zh-CN.md) | [English](README.md)
 
@@ -19,8 +19,8 @@ Neovim 异步翻译插件：翻译光标下的单词、选中的文本；写代�
 
 ```lua
 {
-  "c0ptr/magpie.nvim",
-  main = "magpie",
+  "c0ptr/pig-translation.nvim",
+  main = "pig_translation",
   event = "VeryLazy",
   opts = {},
 }
@@ -31,7 +31,7 @@ Neovim 异步翻译插件：翻译光标下的单词、选中的文本；写代�
 常用单词可离线即时翻译（内置词典）；句子和注释翻译需要一个服务密钥（ChatGPT / Copilot / Gemini / DeepSeek / 有道 任选其一）：
 
 ```lua
-require("magpie").setup({
+require("pig_translation").setup({
   provider = "deepseek", -- chatgpt | copilot | gemini | deepseek | youdao
 
   -- 写代码时把中日韩俄等语言的注释自动翻译成英文
@@ -51,11 +51,11 @@ require("magpie").setup({
 | `<leader>tw` | 翻译光标下单词 / 选中文本 |
 | `<leader>tc` | 翻译光标处注释 / 选中注释 |
 | `<leader>tC` | 翻译整个缓冲区注释 |
-| `:Magpie [文本]` | 翻译文本 / 选区 / 单词 |
-| `:MagpieComment` | 翻译光标处注释（支持 `:4,9MagpieComment`） |
-| `:MagpieComments` | 翻译缓冲区全部注释 |
-| `:MagpieCommentMode [auto\|manual\|toggle\|off]` | 切换注释翻译模式 |
-| `:MagpieCommentsCheck` | 把待翻译注释列到 quickfix |
+| `:PigTranslation [文本]` | 翻译文本 / 选区 / 单词 |
+| `:PigTranslationComment` | 翻译光标处注释（支持 `:4,9PigTranslationComment`） |
+| `:PigTranslationComments` | 翻译缓冲区全部注释 |
+| `:PigTranslationCommentMode [auto\|manual\|toggle\|off]` | 切换注释翻译模式 |
+| `:PigTranslationCommentsCheck` | 把待翻译注释列到 quickfix |
 
 ## 功能特性
 
@@ -73,7 +73,7 @@ Neovim ≥ 0.10，`curl`。Tree-sitter 解析器可选（推荐安装以获得�
 ## 备注
 
 - 注释会发送给所配置的服务商；可 `comment_translation = { enabled = false }` 关闭。
-- 全部配置项见 `:help magpie` 与 [doc/magpie.txt](doc/magpie.txt)。
+- 全部配置项见 `:help pig-translation` 与 [doc/pig-translation.txt](doc/pig-translation.txt)。
 - 更新日志：[CHANGELOG.md](CHANGELOG.md)。路线图：[ROADMAP.md](ROADMAP.md)。
 
 ## License

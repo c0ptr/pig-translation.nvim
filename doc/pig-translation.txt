@@ -1,24 +1,24 @@
-*magpie.nvim*             Translate words, selections and code comments in Neovim
+*pig-translation.nvim*             Translate words, selections and code comments in Neovim
 
 ==============================================================================
-Contents                                                           *magpie*
+Contents                                                           *pig-translation*
 
-  1. Setup ................................................ |magpie-setup|
-  2. Commands ............................................. |magpie-commands|
-  3. Mappings ............................................. |magpie-mappings|
-  4. Configuration ........................................ |magpie-config|
-  5. Comment translation .................................. |magpie-comments|
-  6. Providers ............................................ |magpie-providers|
-  7. API .................................................. |magpie-api|
+  1. Setup ................................................ |pig-translation-setup|
+  2. Commands ............................................. |pig-translation-commands|
+  3. Mappings ............................................. |pig-translation-mappings|
+  4. Configuration ........................................ |pig-translation-config|
+  5. Comment translation .................................. |pig-translation-comments|
+  6. Providers ............................................ |pig-translation-providers|
+  7. API .................................................. |pig-translation-api|
 
 ==============================================================================
-1. Setup                                                       *magpie-setup*
+1. Setup                                                       *pig-translation-setup*
 
 Requires Neovim 0.10+ and curl; network access is only needed for text
 outside the bundled dictionary and cache.  With lazy.nvim: >lua
   {
-    "your-name/magpie.nvim",
-    main = "magpie",
+    "your-name/pig-translation.nvim",
+    main = "pig_translation",
     opts = {},
   }
 <
@@ -30,40 +30,40 @@ text, IPA pronunciation (for English words), and translation.
 Since v0.4 it also translates code comments.  By default comment translation
 is in manual mode; set `comment_translation.mode = "auto"` to translate
 comments when leaving Insert mode.  The source language is auto-detected by
-script (any non-Latin writing system); see |magpie-comments|.
+script (any non-Latin writing system); see |pig-translation-comments|.
 
 ==============================================================================
-2. Commands                                                *magpie-commands*
+2. Commands                                                *pig-translation-commands*
 
-                                                        *:Magpie*
-:Magpie [text]  Translate [text].  Without an argument, translate the
+                                                        *:PigTranslation*
+:PigTranslation [text]  Translate [text].  Without an argument, translate the
                        Visual selection or the word under the cursor.
 
-                                                   *:MagpieClose*
-:MagpieClose    Close the result floating window.
+                                                   *:PigTranslationClose*
+:PigTranslationClose    Close the result floating window.
 
-                                                  *:MagpieComment*
-:MagpieComment  Translate the code comment under the cursor.  In Visual mode,
-                or with an explicit range such as `:4,9MagpieComment`, all
+                                                  *:PigTranslationComment*
+:PigTranslationComment  Translate the code comment under the cursor.  In Visual mode,
+                or with an explicit range such as `:4,9PigTranslationComment`, all
                 comments overlapping the range are translated.
 
-                                                 *:MagpieComments*
-:MagpieComments Translate every translatable comment in the buffer.  Comments
+                                                 *:PigTranslationComments*
+:PigTranslationComments Translate every translatable comment in the buffer.  Comments
                 are batched into a small number of provider requests.
 
-                                              *:MagpieCommentMode*
-:MagpieCommentMode [mode]
+                                              *:PigTranslationCommentMode*
+:PigTranslationCommentMode [mode]
                 Show the current comment translation mode.  With an argument,
                 set it to "auto", "manual", or "toggle"; "off" disables the
                 feature for the current session.
 
-                                            *:MagpieCommentsCheck*
-:MagpieCommentsCheck
+                                            *:PigTranslationCommentsCheck*
+:PigTranslationCommentsCheck
                 List translatable comments in the quickfix list.  Comments that
                 match a skip pattern are marked with a reason.
 
 ==============================================================================
-3. Mappings                                                *magpie-mappings*
+3. Mappings                                                *pig-translation-mappings*
 
                                                         *<leader>tw*
 <leader>tw in Normal mode translates the word under the cursor.  In Visual mode
@@ -85,10 +85,10 @@ enabled for this.  With `mouse_selection.enabled = true`, a Visual selection
 made by mouse drag is translated when the mouse button is released.
 
 ==============================================================================
-4. Configuration                                           *magpie-config*
+4. Configuration                                           *pig-translation-config*
 
 >lua
-  require("magpie").setup({
+  require("pig_translation").setup({
     target_lang = "zh-CN",
     source_lang = "auto",
     provider = "chatgpt", -- "chatgpt", "copilot", "gemini", "deepseek" or "youdao"
@@ -133,10 +133,10 @@ A bundled list of the ~2000 most common English words is checked before any
 network request when `local_dictionary.enabled = true` (default) and
 `target_lang` starts with "zh".  With `cache.persist = true` (default),
 covered and previously translated text works offline.  Cache files live in
-|stdpath()| "data"/magpie/.
+|stdpath()| "data"/pig-translation/.
 
 ==============================================================================
-5. Comment translation                                     *magpie-comments*
+5. Comment translation                                     *pig-translation-comments*
 
 v0.3 translates the natural-language text of code comments while leaving the
 code and comment syntax untouched.  It supports:
@@ -160,7 +160,7 @@ parser, or restrict `filetypes` when that matters.
 
 Modes:
 
-  "manual"  Only translate on |:MagpieComment|, |:MagpieComments|, or the
+  "manual"  Only translate on |:PigTranslationComment|, |:PigTranslationComments|, or the
             mappings above.
   "auto"    Also translate the comment blocks touched during the current
             Insert session when you leave Insert mode (including the comment
@@ -171,11 +171,11 @@ Modes:
             that arrive while still typing are applied on InsertLeave.  Auto
             mode never scans and rewrites the whole buffer.
             Translation is asynchronous: if you save immediately after leaving
-            Insert mode, wait for the translation and write again.  Magpie
+            Insert mode, wait for the translation and write again.  PigTranslation
             warns when a translation lands right after a write.
 
 Multiple comments are sent in one provider request when using
-|:MagpieComments|.  If the provider response cannot be split reliably, Magpie
+|:PigTranslationComments|.  If the provider response cannot be split reliably, PigTranslation
 falls back to individual requests.  When a translation has a different number
 of lines than the source comment, the comment is collapsed to one line instead
 of breaking the surrounding code.
@@ -184,14 +184,14 @@ Comments matching `comment_translation.skip_patterns` are skipped, including
 tool directives such as `eslint-disable`, `@ts-ignore`, `noqa`, `nolint`,
 `type: ignore`, `go:generate`, `SPDX-License-Identifier`, and Vim modelines.
 Comments longer than `max_chars` are skipped, and `exclude_filetypes` prevents
-Magpie from touching documentation or non-code buffers.
+PigTranslation from touching documentation or non-code buffers.
 
 For a statusline: >lua
-  require("magpie").comment_mode()  -- "auto", "manual" or "off"
+  require("pig_translation").comment_mode()  -- "auto", "manual" or "off"
 <
 
 ==============================================================================
-6. Providers                                             *magpie-providers*
+6. Providers                                             *pig-translation-providers*
 
 ChatGPT uses OpenAI chat completions.  Set `provider = "chatgpt"` and provide
 `chatgpt.api_key` or $OPENAI_API_KEY.  Copilot uses the GitHub Copilot chat API;
@@ -204,23 +204,23 @@ DeepSeek uses an LLM chat API.  Set `provider = "deepseek"` and provide
 with `youdao.app_key`/`youdao.app_secret` or $YOUDAO_APP_KEY/$YOUDAO_APP_SECRET.
 
 ==============================================================================
-7. API                                                          *magpie-api*
+7. API                                                          *pig-translation-api*
 
 >lua
-  local magpie = require("magpie")
-  magpie.translate("hello")
-  magpie.translate_cursor()
-  magpie.translate_visual()
-  magpie.translate_comment()          -- comment under cursor / Visual range
-  magpie.translate_comment({ range = { 4, 9 } })
-  magpie.translate_comments()         -- all comments in the buffer
-  magpie.check_comments({ open = false })
-  magpie.comment_mode()               -- "auto", "manual" or "off"
-  magpie.set_comment_mode("auto")
-  magpie.close()
-  magpie.version                      -- "0.3.0"
+  local pig-translation = require("pig_translation")
+  pig_translation.translate("hello")
+  pig_translation.translate_cursor()
+  pig_translation.translate_visual()
+  pig_translation.translate_comment()          -- comment under cursor / Visual range
+  pig_translation.translate_comment({ range = { 4, 9 } })
+  pig_translation.translate_comments()         -- all comments in the buffer
+  pig_translation.check_comments({ open = false })
+  pig_translation.comment_mode()               -- "auto", "manual" or "off"
+  pig_translation.set_comment_mode("auto")
+  pig_translation.close()
+  pig_translation.version                      -- "0.3.0"
 <
-Run `:checkhealth magpie` for diagnostics.  Run the tests headlessly with: >
+Run `:checkhealth pig-translation` for diagnostics.  Run the tests headlessly with: >
   nvim --headless --clean -i NONE -u tests/init.lua
 <
 
