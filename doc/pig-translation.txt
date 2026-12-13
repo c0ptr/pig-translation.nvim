@@ -62,6 +62,50 @@ script (any non-Latin writing system); see |pig-translation-comments|.
                 List translatable comments in the quickfix list.  Comments that
                 match a skip pattern are marked with a reason.
 
+                                            *:PigTranslationProvider*
+:PigTranslationProvider [name]
+                Show or switch the provider.  Without an argument, pick one
+                with |vim.ui.select()| (snacks, fzf-lua, ...).
+
+                                            *:PigTranslationLanguage*
+:PigTranslationLanguage [code]
+                Show or switch the target language for words and comments.
+
+                                            *:PigTranslationClipboard*
+:PigTranslationClipboard
+                Translate the system clipboard.
+
+                                            *:PigTranslationReplace*
+:PigTranslationReplace
+                Translate and replace the word under the cursor or the Visual
+                selection.  The buffer must not change while the request is in
+                flight.
+
+                                            *:PigTranslationCacheStats*
+:PigTranslationCacheStats
+                Show memory and disk cache statistics.
+
+                                            *:PigTranslationCacheClear*
+:PigTranslationCacheClear [scope]
+                Clear the cache.  {scope} is "all" (default), "memory", or
+                "disk".
+
+                                            *:PigTranslationGlossary*
+:PigTranslationGlossary
+                Show the glossary loaded for the current buffer.
+
+                                            *:PigTranslationGlossaryReload*
+:PigTranslationGlossaryReload
+                Forget the cached glossary and load it again.
+
+                                            *:PigTranslationReview*
+:PigTranslationReview
+                List translatable comments with |vim.ui.select()| and translate
+                the selected one.
+
+LSP |gra| and |vim.lsp.buf.code_action()| also get a
+"PigTranslation: Translate comment" action in eligible buffers.
+
 ==============================================================================
 3. Mappings                                                *pig-translation-mappings*
 
@@ -96,6 +140,8 @@ made by mouse drag is translated when the mouse button is released.
     mouse_selection = { enabled = true },
     cache = { persist = true, max_disk_entries = 500 },
     local_dictionary = { enabled = true, user_file = nil },
+    glossary = { enabled = true },
+    lsp_code_action = true,
     stream = { enabled = true },
     keymaps = {
       normal = "<leader>tw",
@@ -118,10 +164,22 @@ made by mouse drag is translated when the mouse button is released.
       debounce_ms = 500,
       max_batch = 6,
       max_chars = 3000,
+      preview = false, -- true: show a diff, <CR> accept, <Esc> reject
       notify = "on_error",
     },
   })
 <
+`comment_translation.preview = true` shows a diff with the proposed
+translation; <CR> applies it, <Esc> (or q) rejects it.
+
+`glossary.enabled = true` loads `.pig-translation/glossary.json` or
+`.pig-translation.json` from the git root.  Object maps
+(`{ "功能": "feature" }`), arrays of `{ source, target }` pairs, and
+"source=target" strings are supported.  Terms are injected into comment
+prompts, and the glossary hash is part of the comment cache key.
+
+Set `lsp_code_action = false` to omit the extra code action.
+
 `target_lang` for ordinary word translation defaults to "zh-CN"; comment
 translation has its own `comment_translation.target_lang`, which defaults to
 "en".  `source_lang = "auto"` (the default) detects any non-Latin script;
@@ -218,7 +276,7 @@ with `youdao.app_key`/`youdao.app_secret` or $YOUDAO_APP_KEY/$YOUDAO_APP_SECRET.
   pig.comment_mode()               -- "auto", "manual" or "off"
   pig.set_comment_mode("auto")
   pig.close()
-  pig.version                      -- "0.3.0"
+  pig.version                      -- "0.5.0"
 <
 Run `:checkhealth pig-translation` for diagnostics.  Run the tests headlessly with: >
   nvim --headless --clean -i NONE -u tests/init.lua

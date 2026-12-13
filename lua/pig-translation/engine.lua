@@ -78,7 +78,10 @@ local function disk_save()
     vim.fn.mkdir(state.disk.path, "p")
     local file, open_error = io.open(state.disk.path .. "/cache.json", "w")
     if not file then
-        util.notify("PigTranslation: cannot write disk cache: " .. tostring(open_error), vim.log.levels.WARN)
+        util.notify(
+            "PigTranslation: cannot write disk cache: " .. tostring(open_error),
+            vim.log.levels.WARN
+        )
         return
     end
     file:write(vim.json.encode(payload))
@@ -97,7 +100,11 @@ local function disk_schedule_save()
 end
 
 local function disk_remember(key, result, options)
-    if not options.cache.persist or not state.disk.loaded or options.cache.max_disk_entries == 0 then
+    if
+        not options.cache.persist
+        or not state.disk.loaded
+        or options.cache.max_disk_entries == 0
+    then
         return
     end
 
@@ -143,6 +150,7 @@ local function cache_key(text, options, flavor)
         options.source_lang,
         options.target_lang,
         util.hash_hex(vim.inspect(provider_settings)),
+        options._glossary_hash or "",
         normalized,
     }
     if flavor and flavor ~= "word" then
@@ -196,6 +204,45 @@ function M.configure(options)
                 disk_save()
             end,
         })
+    end
+end
+
+--- @param options table
+--- @return { memory: integer, disk: integer, path: string|nil, max_memory: integer, max_disk: integer }
+function M.cache_stats(options)
+    if options.cache.persist then
+        disk_load(options)
+    end
+    local memory, disk = 0, 0
+    for _ in pairs(state.cache) do
+        memory = memory + 1
+    end
+    for _ in pairs(state.disk.entries) do
+        disk = disk + 1
+    end
+    return {
+        memory = memory,
+        disk = disk,
+        path = state.disk.path or options.cache.dir,
+        max_memory = options.cache.max_entries,
+        max_disk = options.cache.max_disk_entries,
+    }
+end
+
+--- Clear the in-memory cache, the on-disk cache, or both.
+--- @param options table
+--- @param scope? "all"|"memory"|"disk"
+function M.cache_clear(options, scope)
+    scope = scope or "all"
+    if scope == "all" or scope == "memory" then
+        state.cache = {}
+        state.order = {}
+    end
+    if scope == "all" or scope == "disk" then
+        state.disk.entries = {}
+        if state.disk.path and state.disk.path ~= "" then
+            pcall(os.remove, state.disk.path .. "/cache.json")
+        end
     end
 end
 

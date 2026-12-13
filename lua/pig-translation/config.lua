@@ -50,6 +50,7 @@ M.defaults = {
         debounce_ms = 500,
         max_batch = 6,
         max_chars = 3000,
+        preview = false, -- show a diff preview instead of applying immediately
         notify = "on_error", -- "always" | "on_error" | "never"
         skip_patterns = {
             "eslint%-disable",
@@ -139,6 +140,15 @@ M.defaults = {
         user_file = nil,
     },
 
+    glossary = {
+        enabled = true,
+        files = { ".pig-translation/glossary.json", ".pig-translation.json" },
+        max_entries = 200,
+        max_chars = 4000,
+    },
+
+    lsp_code_action = true,
+
     cache = {
         max_entries = 100,
         persist = true,
@@ -157,6 +167,7 @@ M.defaults = {
 
 local function validate(options)
     local comment_translation = options.comment_translation
+    local glossary = options.glossary
     -- Neovim 0.13: vim.validate{<table>} is deprecated (removed in 1.0); use positional args.
     vim.validate("source_lang", options.source_lang, "string")
     vim.validate("target_lang", options.target_lang, "string")
@@ -184,6 +195,7 @@ local function validate(options)
     vim.validate("comment_translation_debounce", comment_translation.debounce_ms, "number")
     vim.validate("comment_translation_max_batch", comment_translation.max_batch, "number")
     vim.validate("comment_translation_max_chars", comment_translation.max_chars, "number")
+    vim.validate("comment_translation_preview", comment_translation.preview, "boolean")
     vim.validate(
         "comment_translation_use_treesitter",
         comment_translation.use_treesitter,
@@ -195,6 +207,11 @@ local function validate(options)
     vim.validate("comment_translation_filetypes", comment_translation.filetypes, "table", true)
     vim.validate("comment_translation_exclude", comment_translation.exclude_filetypes, "table")
     vim.validate("comment_translation_skip_patterns", comment_translation.skip_patterns, "table")
+    vim.validate("glossary_enabled", glossary.enabled, "boolean")
+    vim.validate("glossary_files", glossary.files, "table")
+    vim.validate("glossary_max_entries", glossary.max_entries, "number")
+    vim.validate("glossary_max_chars", glossary.max_chars, "number")
+    vim.validate("lsp_code_action", options.lsp_code_action, "boolean")
 
     if options.hover.delay_ms < 0 then
         error("PigTranslation: hover.delay_ms must not be negative")
@@ -234,6 +251,13 @@ function M.build(options)
             merged.comment_translation.skip_patterns =
                 vim.deepcopy(options.comment_translation.skip_patterns)
         end
+    end
+    if
+        type(options) == "table"
+        and type(options.glossary) == "table"
+        and options.glossary.files ~= nil
+    then
+        merged.glossary.files = vim.deepcopy(options.glossary.files)
     end
 
     -- Keep secrets out of the default table and make environment configuration

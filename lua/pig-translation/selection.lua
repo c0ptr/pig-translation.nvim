@@ -27,6 +27,34 @@ function M.word_under_cursor(window)
     return word_at(line, cursor[2])
 end
 
+--- Word under the cursor plus its 0-based, end-exclusive byte range.
+--- @param window? integer
+--- @return { text: string, row: integer, start_col: integer, end_col: integer }|nil
+function M.word_range_under_cursor(window)
+    window = window or 0
+    if not vim.api.nvim_win_is_valid(window) then
+        return nil
+    end
+
+    local buffer = vim.api.nvim_win_get_buf(window)
+    local cursor = vim.api.nvim_win_get_cursor(window)
+    local row = cursor[1] - 1
+    local line = vim.api.nvim_buf_get_lines(buffer, row, row + 1, false)[1] or ""
+    local target = cursor[2] + 1
+    for start_index, word in line:gmatch("()([A-Za-z][A-Za-z'%-]*)") do
+        local end_index = start_index + #word - 1
+        if target >= start_index and target <= end_index then
+            return {
+                text = word,
+                row = row,
+                start_col = start_index - 1,
+                end_col = end_index,
+            }
+        end
+    end
+    return nil
+end
+
 function M.word_at_position(window, row, column)
     if not vim.api.nvim_win_is_valid(window) or row < 0 or column < 0 then
         return nil

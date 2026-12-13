@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.5.0
+
+### Added
+
+- **Preview before apply.** `comment_translation.preview = true` shows the
+  proposed comment translations as a diff; `<CR>` accepts and `<Esc>` rejects.
+- **Project glossary.** `.pig-translation/glossary.json` (or
+  `.pig-translation.json`) is loaded from the git root and injected into every
+  comment prompt. Object maps (`{ "功能": "feature" }`) and arrays of
+  `{ source, target }` pairs are supported.
+- **LSP code action.** `vim.lsp.buf.code_action()` / `gra` gets a
+  "PigTranslation: Translate comment" entry in eligible buffers.
+- **Review list.** `:PigTranslationReview` lists translatable comments and
+  translates the selected one.
+- **Runtime tools.** `:PigTranslationProvider`, `:PigTranslationLanguage`,
+  `:PigTranslationCacheStats`, `:PigTranslationCacheClear`,
+  `:PigTranslationClipboard`, and `:PigTranslationReplace`.
+- **Glossary inspection.** `:PigTranslationGlossary` and
+  `:PigTranslationGlossaryReload`.
+
+### Changed
+
+- Comment cache keys include the glossary hash, so editing the glossary does
+  not reuse stale translations.
+
 ## v0.4.0
 
 ### Added

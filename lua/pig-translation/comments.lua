@@ -280,7 +280,8 @@ end
 
 local function build_comment(bufnr, start_row, start_col, end_row, end_col, hint)
     hint = hint or {}
-    local ok, lines = pcall(vim.api.nvim_buf_get_text, bufnr, start_row, start_col, end_row, end_col, {})
+    local ok, lines =
+        pcall(vim.api.nvim_buf_get_text, bufnr, start_row, start_col, end_row, end_col, {})
     if not ok or type(lines) ~= "table" or #lines == 0 then
         return nil
     end
@@ -314,7 +315,9 @@ local function build_comment(bufnr, start_row, start_col, end_row, end_col, hint
                     return nil
                 end
                 content_end = #line
-                while content_end > content_start and line:sub(content_end, content_end):match("%s") do
+                while
+                    content_end > content_start and line:sub(content_end, content_end):match("%s")
+                do
                     content_end = content_end - 1
                 end
                 open_prefix = line:sub(1, content_start)
@@ -332,7 +335,9 @@ local function build_comment(bufnr, start_row, start_col, end_row, end_col, hint
             else
                 content_start = strip_block_middle(line)
                 content_end = #line
-                while content_end > content_start and line:sub(content_end, content_end):match("%s") do
+                while
+                    content_end > content_start and line:sub(content_end, content_end):match("%s")
+                do
                     content_end = content_end - 1
                 end
             end
@@ -419,8 +424,15 @@ local function queries_for(language)
     end
 
     local queries = {}
-    for _, node_type in ipairs({ "comment", "line_comment", "block_comment", "doc_comment", "multiline_comment" }) do
-        local ok, query = pcall(vim.treesitter.query.parse, language, "((" .. node_type .. ") @comment)")
+    for _, node_type in ipairs({
+        "comment",
+        "line_comment",
+        "block_comment",
+        "doc_comment",
+        "multiline_comment",
+    }) do
+        local ok, query =
+            pcall(vim.treesitter.query.parse, language, "((" .. node_type .. ") @comment)")
         if ok and query then
             table.insert(queries, query)
         end
@@ -507,7 +519,8 @@ local function tree_ranges(bufnr)
                                 start_col,
                                 {}
                             )[1] or ""
-                            local key = table.concat({ start_row, start_col, end_row, end_col }, ":")
+                            local key =
+                                table.concat({ start_row, start_col, end_row, end_col }, ":")
                             if not seen[key] then
                                 seen[key] = true
                                 table.insert(ranges, {
@@ -758,7 +771,10 @@ local function fallback_ranges(bufnr)
                 local punctuation = rest:match("^%p+")
                 if punctuation then
                     for _, marker in ipairs(line_markers) do
-                        if punctuation:sub(1, #marker) == marker and line_marker_match(rest, marker) then
+                        if
+                            punctuation:sub(1, #marker) == marker
+                            and line_marker_match(rest, marker)
+                        then
                             matched_marker = punctuation
                             break
                         end
@@ -805,11 +821,16 @@ local function fallback_ranges(bufnr)
                     })
                     index = last_index + 1
                 else
-                    local block_column, inline_pair, block_end_column = find_inline_block(line, block_pairs)
+                    local block_column, inline_pair, block_end_column =
+                        find_inline_block(line, block_pairs)
                     local inline_position = find_inline_marker(line, line_markers)
                     local line_column = inline_position and (inline_position - 1) or nil
 
-                    if block_column and inline_pair and (not line_column or block_column < line_column) then
+                    if
+                        block_column
+                        and inline_pair
+                        and (not line_column or block_column < line_column)
+                    then
                         table.insert(ranges, {
                             start_row = row,
                             start_col = block_column,
@@ -955,7 +976,14 @@ local function target_language()
 end
 
 local CYRILLIC_CODES = {
-    ru = true, uk = true, be = true, bg = true, sr = true, mk = true, mn = true, kk = true,
+    ru = true,
+    uk = true,
+    be = true,
+    bg = true,
+    sr = true,
+    mk = true,
+    mn = true,
+    kk = true,
 }
 local DEVANAGARI_CODES = { hi = true, mr = true, ne = true, sa = true }
 
@@ -1155,48 +1183,74 @@ local function language_label(code)
     return labels[code] or chat.language_name(code)
 end
 
-local function single_prompt(line_count)
+local function single_prompt(line_count, glossary)
     local source_code = target_source_language()
     local target = language_label(target_language())
     local direction
     if source_code == "auto" then
         direction = "Detect the source language automatically and translate the comment into "
-            .. target .. ". "
+            .. target
+            .. ". "
     else
-        direction = "Translate the comment from " .. language_label(source_code)
-            .. " into " .. target .. ". "
+        direction = "Translate the comment from "
+            .. language_label(source_code)
+            .. " into "
+            .. target
+            .. ". "
     end
-    return "You are a precise translator for source-code comments. " .. direction
+    local prompt = "You are a precise translator for source-code comments. "
+        .. direction
         .. "Rules: (1) Output only the translated text: no comment markers, no backticks, "
         .. "no code fences, no explanations. "
-        .. "(2) The input has " .. line_count .. " line(s). Output exactly " .. line_count
+        .. "(2) The input has "
+        .. line_count
+        .. " line(s). Output exactly "
+        .. line_count
         .. " line(s) of plain text, preserving blank lines. "
         .. "(3) Keep code identifiers, file paths, URLs, inline code, and tags such as TODO, "
         .. "FIXME, NOTE, @param, @return, @throws, :param and :return unchanged. "
         .. "(4) Use concise, natural language appropriate for a code comment. Do not add new information."
+    if glossary and glossary.prompt then
+        prompt = prompt .. " " .. glossary.prompt
+    end
+    return prompt
 end
 
-local function batch_prompt(block_count, delimiter)
+local function batch_prompt(block_count, delimiter, glossary)
     local source_code = target_source_language()
     local target = language_label(target_language())
     local direction
     if source_code == "auto" then
         direction = "Detect each block's source language automatically and translate it into "
-            .. target .. ". "
+            .. target
+            .. ". "
     else
-        direction = "Translate each block from " .. language_label(source_code)
-            .. " into " .. target .. ". "
+        direction = "Translate each block from "
+            .. language_label(source_code)
+            .. " into "
+            .. target
+            .. ". "
     end
-    return "You translate source-code comments. The user message contains " .. block_count
-        .. " separate comment blocks separated by a line that is exactly: " .. delimiter .. "\n"
-        .. direction .. "Rules: "
-        .. "(1) Output exactly " .. block_count
-        .. " blocks in the same order, separated by a line that is exactly " .. delimiter
+    local prompt = "You translate source-code comments. The user message contains "
+        .. block_count
+        .. " separate comment blocks separated by a line that is exactly: "
+        .. delimiter
+        .. "\n"
+        .. direction
+        .. "Rules: "
+        .. "(1) Output exactly "
+        .. block_count
+        .. " blocks in the same order, separated by a line that is exactly "
+        .. delimiter
         .. ", with no other text. "
         .. "(2) Inside each block preserve the original number of lines and blank lines. "
         .. "(3) Output only translated text: no comment markers, no code fences, no explanations. "
         .. "(4) Keep code identifiers, file paths, URLs, inline code, and tags such as TODO, "
         .. "FIXME, NOTE, @param, @return, @throws, :param and :return unchanged."
+    if glossary and glossary.prompt then
+        prompt = prompt .. " " .. glossary.prompt
+    end
+    return prompt
 end
 
 local function split_translation(translation)
@@ -1309,7 +1363,14 @@ local function apply_comment(comment, translation, break_undo, join_undo)
             end
             first_edit = false
             local span = core[index]
-            vim.api.nvim_buf_set_text(bufnr, span.row, span.start_col, span.row, span.end_col, { lines[index] })
+            vim.api.nvim_buf_set_text(
+                bufnr,
+                span.row,
+                span.start_col,
+                span.row,
+                span.end_col,
+                { lines[index] }
+            )
         end
     else
         local collapsed = collapse_text(comment, lines)
@@ -1353,7 +1414,8 @@ local function restore_cursor(bufnr, mark, at_line_end, window)
             and vim.api.nvim_win_is_valid(window)
             and vim.api.nvim_win_get_buf(window) == bufnr
         then
-            local line = vim.api.nvim_buf_get_lines(bufnr, position[1], position[1] + 1, false)[1] or ""
+            local line = vim.api.nvim_buf_get_lines(bufnr, position[1], position[1] + 1, false)[1]
+                or ""
             local column = at_line_end and #line or math.min(position[2], #line)
             pcall(vim.api.nvim_win_set_cursor, window, { position[1] + 1, column })
         end
@@ -1361,8 +1423,8 @@ local function restore_cursor(bufnr, mark, at_line_end, window)
     pcall(vim.api.nvim_buf_del_extmark, bufnr, apply_namespace, mark)
 end
 
-local function translate_one(item, options, results, errors, callback)
-    local prompt = single_prompt(#item.comment.spans)
+local function translate_one(item, options, results, errors, callback, glossary)
+    local prompt = single_prompt(#item.comment.spans, glossary)
     engine.request(item.comment.text, options, {
         flavor = "comment:v1",
         prompt = prompt,
@@ -1390,7 +1452,9 @@ local function choose_delimiter(items)
     local delimiter = M.DELIMITER
     for _, item in ipairs(items) do
         if item.comment.text:find(delimiter, 1, true) then
-            delimiter = "@@PIG-TRANSLATION_" .. util.hash_hex(table.concat({ item.comment.text, tostring(#items) }, "\n")) .. "@@"
+            delimiter = "@@PIG-TRANSLATION_"
+                .. util.hash_hex(table.concat({ item.comment.text, tostring(#items) }, "\n"))
+                .. "@@"
             break
         end
     end
@@ -1418,14 +1482,14 @@ local function make_batches(items)
     return batches
 end
 
-local function translate_batch(chunk, options, results, errors, callback)
+local function translate_batch(chunk, options, results, errors, callback, glossary)
     local delimiter = choose_delimiter(chunk)
     local parts = {}
     for _, item in ipairs(chunk) do
         table.insert(parts, item.comment.text)
     end
     local batch_text = table.concat(parts, "\n" .. delimiter .. "\n")
-    local prompt = batch_prompt(#chunk, delimiter)
+    local prompt = batch_prompt(#chunk, delimiter, glossary)
 
     engine.request(batch_text, options, {
         flavor = "comment:v1",
@@ -1448,7 +1512,7 @@ local function translate_batch(chunk, options, results, errors, callback)
                 end
                 local item = chunk[index]
                 index = index + 1
-                translate_one(item, options, results, errors, next_item)
+                translate_one(item, options, results, errors, next_item, glossary)
             end
             next_item()
             return
@@ -1482,11 +1546,19 @@ function M._translate(comments, context)
         source_lang = target_source_language(),
         target_lang = ct.target_lang,
     })
+    local glossary = require("pig-translation.glossary").load(bufnr, state.options)
+    if glossary then
+        options._glossary_hash = glossary.hash
+    end
 
     local results, errors, pending = {}, {}, {}
     for index, comment in ipairs(comments) do
         local cached = engine.get(comment.text, options, "comment:v1")
-        if cached and type(cached.translation) == "string" and util.trim(cached.translation) ~= "" then
+        if
+            cached
+            and type(cached.translation) == "string"
+            and util.trim(cached.translation) ~= ""
+        then
             results[index] = cached.translation
         else
             table.insert(pending, { index = index, comment = comment })
@@ -1514,6 +1586,57 @@ function M._translate(comments, context)
         cursor_mark = vim.api.nvim_buf_set_extmark(bufnr, apply_namespace, mark_row, mark_column, {
             right_gravity = gravity,
         })
+    end
+
+    local function apply_results()
+        if not vim.api.nvim_buf_is_valid(bufnr) then
+            return
+        end
+        if vim.api.nvim_buf_get_changedtick(bufnr) ~= tick then
+            if context.origin ~= "auto" then
+                report_error("the buffer changed while translating")
+            end
+            restore_cursor(bufnr, cursor_mark, at_line_end, current_window)
+            return
+        end
+        if not state.options or not state.options.comment_translation.enabled then
+            restore_cursor(bufnr, cursor_mark, at_line_end, current_window)
+            return
+        end
+
+        local last_write = state.last_write[bufnr]
+        local write_race = not vim.bo[bufnr].modified
+            and last_write ~= nil
+            and last_write.tick == tick
+            and (vim.uv.hrtime() - last_write.time) < 30 * 1000000000
+
+        local applied = 0
+        for index = #comments, 1, -1 do
+            local translation = results[index]
+            if translation then
+                local ok, success, reason =
+                    pcall(apply_comment, comments[index], translation, applied == 0, applied > 0)
+                if not ok then
+                    table.insert(errors, "failed to apply translation")
+                elseif success then
+                    applied = applied + 1
+                elseif reason ~= "translation is identical to the source" then
+                    table.insert(errors, reason or "could not apply translation")
+                end
+            end
+        end
+
+        restore_cursor(bufnr, cursor_mark, at_line_end, current_window)
+        if applied > 0 and write_race and ct.notify ~= "never" then
+            notify(
+                "comment translated after the last write; write the buffer again to save it",
+                vim.log.levels.WARN
+            )
+        end
+        if #errors > 0 then
+            report_error(errors[1])
+        end
+        report_success(applied)
     end
 
     local finished = false
@@ -1549,41 +1672,27 @@ function M._translate(comments, context)
             return
         end
 
-        local last_write = state.last_write[bufnr]
-        local write_race = not vim.bo[bufnr].modified
-            and last_write ~= nil
-            and last_write.tick == tick
-            and (vim.uv.hrtime() - last_write.time) < 30 * 1000000000
-
-        local applied = 0
-        for index = #comments, 1, -1 do
-            local translation = results[index]
-            if translation then
-                local ok, success, reason = pcall(
-                    apply_comment,
-                    comments[index],
-                    translation,
-                    applied == 0,
-                    applied > 0
-                )
-                if not ok then
-                    table.insert(errors, "failed to apply translation")
-                elseif success then
-                    applied = applied + 1
-                elseif reason ~= "translation is identical to the source" then
-                    table.insert(errors, reason or "could not apply translation")
-                end
+        local preview_items = {}
+        for index, comment in ipairs(comments) do
+            if results[index] then
+                table.insert(preview_items, { comment = comment, translation = results[index] })
+            end
+        end
+        if #preview_items > 0 and ct.preview then
+            local shown = require("pig-translation.preview").show(preview_items, {
+                bufnr = bufnr,
+                tick = tick,
+                on_accept = apply_results,
+                on_reject = function()
+                    restore_cursor(bufnr, cursor_mark, at_line_end, current_window)
+                end,
+            })
+            if shown then
+                return
             end
         end
 
-        restore_cursor(bufnr, cursor_mark, at_line_end, current_window)
-        if applied > 0 and write_race and ct.notify ~= "never" then
-            notify("comment translated after the last write; write the buffer again to save it", vim.log.levels.WARN)
-        end
-        if #errors > 0 then
-            report_error(errors[1])
-        end
-        report_success(applied)
+        apply_results()
     end
 
     if #pending == 0 then
@@ -1591,7 +1700,7 @@ function M._translate(comments, context)
         return
     end
     if #pending == 1 then
-        translate_one(pending[1], options, results, errors, finish)
+        translate_one(pending[1], options, results, errors, finish, glossary)
         return
     end
 
@@ -1604,7 +1713,7 @@ function M._translate(comments, context)
         end
         local batch = batches[batch_index]
         batch_index = batch_index + 1
-        translate_batch(batch, options, results, errors, next_batch)
+        translate_batch(batch, options, results, errors, next_batch, glossary)
     end
     next_batch()
 end
@@ -1678,7 +1787,8 @@ local function take_insert_rows(bufnr)
         return rows
     end
     for _, mark in ipairs(marks.ids) do
-        local ok, position = pcall(vim.api.nvim_buf_get_extmark_by_id, bufnr, insert_namespace, mark, {})
+        local ok, position =
+            pcall(vim.api.nvim_buf_get_extmark_by_id, bufnr, insert_namespace, mark, {})
         if ok and position and position[1] then
             rows[position[1]] = true
         end
@@ -1697,7 +1807,10 @@ local function flush_pending_applies(bufnr)
     for _, run in ipairs(queue) do
         local ok, run_error = pcall(run)
         if not ok then
-            notify("failed to apply deferred translation: " .. tostring(run_error), vim.log.levels.WARN)
+            notify(
+                "failed to apply deferred translation: " .. tostring(run_error),
+                vim.log.levels.WARN
+            )
         end
     end
 end
@@ -1706,7 +1819,8 @@ local function register_autocmds()
     if state.augroup then
         pcall(vim.api.nvim_del_augroup_by_id, state.augroup)
     end
-    state.augroup = vim.api.nvim_create_augroup("PigTranslationCommentTranslation", { clear = true })
+    state.augroup =
+        vim.api.nvim_create_augroup("PigTranslationCommentTranslation", { clear = true })
     if not state.options or not state.options.comment_translation.enabled then
         for bufnr in pairs(state.insert_marks) do
             clear_insert_marks(bufnr)
@@ -1794,7 +1908,10 @@ function M.set_mode(mode)
         mode = (ct.enabled and ct.mode == "auto") and "manual" or "auto"
     end
     if mode ~= "auto" and mode ~= "manual" and mode ~= "off" then
-        notify("unknown comment mode: " .. mode .. " (use auto, manual, toggle or off)", vim.log.levels.ERROR)
+        notify(
+            "unknown comment mode: " .. mode .. " (use auto, manual, toggle or off)",
+            vim.log.levels.ERROR
+        )
         return M.mode()
     end
 
@@ -1996,6 +2113,27 @@ function M.translate_buffer()
     M._translate(comments, { origin = "buffer" })
 end
 
+function M.review_items(bufnr)
+    bufnr = bufnr or vim.api.nvim_get_current_buf()
+    if not state.options or not M.eligible(bufnr) then
+        return {}
+    end
+    local items = {}
+    for _, comment in ipairs(collect(bufnr, {})) do
+        local summary = util.trim((comment.text:gsub("\n", " ")))
+        if vim.fn.strchars(summary) > 100 then
+            summary = vim.fn.strcharpart(summary, 0, 100) .. "…"
+        end
+        table.insert(items, {
+            bufnr = bufnr,
+            lnum = comment.start_row + 1,
+            col = comment.start_col,
+            label = string.format("L%d: %s", comment.start_row + 1, summary),
+        })
+    end
+    return items
+end
+
 function M.check(options)
     options = options or {}
     local bufnr = vim.api.nvim_get_current_buf()
@@ -2033,12 +2171,12 @@ function M.check(options)
     return #items
 end
 
-function M._prompt(line_count)
-    return single_prompt(line_count)
+function M._prompt(line_count, glossary)
+    return single_prompt(line_count, glossary)
 end
 
-function M._batch_prompt(block_count, delimiter)
-    return batch_prompt(block_count, delimiter)
+function M._batch_prompt(block_count, delimiter, glossary)
+    return batch_prompt(block_count, delimiter, glossary)
 end
 
 return M

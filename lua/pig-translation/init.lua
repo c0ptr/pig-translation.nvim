@@ -12,7 +12,7 @@ local M = {
     _request_id = 0,
     _hover_id = 0,
     last_result = nil,
-    version = "0.4.0",
+    version = "0.5.0",
 }
 
 local mouse_move = vim.api.nvim_replace_termcodes("<MouseMove>", true, false, true)
@@ -158,6 +158,9 @@ function M.setup(options)
     configure_input_handler()
     comments.setup(M._config)
     engine.configure(M._config)
+    if M._config.lsp_code_action then
+        require("pig-translation.lsp").setup()
+    end
     if M._config.local_dictionary.enabled and M._config.local_dictionary.user_file then
         dict.load_user(M._config.local_dictionary.user_file)
     end
@@ -168,6 +171,14 @@ local function ensure_setup()
     if not M._configured then
         M.setup({})
     end
+end
+
+local provider_names = { "deepseek", "chatgpt", "copilot", "gemini", "youdao" }
+local language_names = { "zh-CN", "en", "ja", "ko", "fr", "de", "es", "ru" }
+
+local function refresh_after_config()
+    comments.setup(M._config)
+    engine.configure(M._config)
 end
 
 function M.translate(text, context)
@@ -184,7 +195,10 @@ function M.translate(text, context)
         target_lang = context.target_lang or M._config.target_lang,
     })
     if not engine.has_provider(options.provider) then
-        util.notify("Unknown translation provider: " .. tostring(options.provider), vim.log.levels.ERROR)
+        util.notify(
+            "Unknown translation provider: " .. tostring(options.provider),
+            vim.log.levels.ERROR
+        )
         return
     end
 
@@ -333,6 +347,228 @@ function M.translate_from_command(text)
     end
 end
 
+function M.set_provider(name)
+    ensure_setup()
+    if name == nil or name == "" then
+        vim.ui.select(provider_names, { prompt = "PigTranslation provider" }, function(choice)
+            if choice then
+                M.set_provider(choice)
+            end
+        end)
+        return M._config.provider
+    end
+    name = util.trim(tostring(name)):lower()
+    if not engine.has_provider(name) then
+        util.notify("Unknown provider: " .. tostring(name), vim.log.levels.ERROR)
+        return M._config.provider
+    end
+    M._config.provider = name
+    refresh_after_config()
+    util.notify("PigTranslation provider: " .. name, vim.log.levels.INFO)
+    return name
+end
+
+function M.set_language(target, source)
+    ensure_setup()
+    if target == nil or target == "" then
+        vim.ui.select(
+            language_names,
+            { prompt = "PigTranslation target language" },
+            function(choice)
+                if choice then
+                    M.set_language(choice, source)
+                end
+            end
+        )
+        return M._config.target_lang
+    end
+    target = util.trim(tostring(target))
+    if target == "" then
+        return M._config.target_lang
+    end
+    M._config.target_lang = target
+    M._config.comment_translation.target_lang = target
+    if source ~= nil and util.trim(tostring(source)) ~= "" then
+        M._config.source_lang = util.trim(tostring(source))
+    end
+    refresh_after_config()
+    util.notify("PigTranslation target language: " .. target, vim.log.levels.INFO)
+    return target
+end
+
+function M.cache_stats()
+    ensure_setup()
+    local stats = engine.cache_stats(M._config)
+    util.notify(
+        string.format(
+            "PigTranslation cache: memory %d/%d, disk %d/%d",
+            stats.memory,
+            stats.max_memory,
+            stats.disk,
+            stats.max_disk
+        ),
+        vim.log.levels.INFO
+    )
+    return stats
+end
+
+function M.cache_clear(scope)
+    ensure_setup()
+    scope = scope and util.trim(tostring(scope)):lower() or "all"
+    if scope == "" then
+        scope = "all"
+    end
+    if scope ~= "all" and scope ~= "memory" and scope ~= "disk" then
+        util.notify("cache scope must be all, memory or disk", vim.log.levels.WARN)
+        return
+    end
+    engine.cache_clear(M._config, scope)
+    util.notify("PigTranslation cache cleared: " .. scope, vim.log.levels.INFO)
+end
+
+function M.glossary()
+    ensure_setup()
+    local info = require("pig-translation.glossary").load(vim.api.nvim_get_current_buf(), M._config)
+    if not info or info.count == 0 then
+        util.notify("No project glossary found", vim.log.levels.INFO)
+        return nil
+    end
+    local terms = {}
+    for _, term in ipairs(info.terms) do
+        table.insert(terms, term.source .. "=" .. term.target)
+    end
+    util.notify(
+        string.format("Glossary (%s): %s", info.path, table.concat(terms, "; ")),
+        vim.log.levels.INFO
+    )
+    return info
+end
+
+function M.glossary_reload()
+    require("pig-translation.glossary").reset()
+    return M.glossary()
+end
+
+function M.translate_clipboard()
+    ensure_setup()
+    local text = vim.fn.getreg("+")
+    if type(text) ~= "string" or util.trim(text) == "" then
+        util.notify("Clipboard is empty", vim.log.levels.WARN)
+        return
+    end
+    M.translate(text, { origin = "clipboard" })
+end
+
+local function visual_replace_range()
+    local mode = vim.fn.mode()
+    if mode ~= "v" and mode ~= "V" and mode ~= "\22" then
+        return nil
+    end
+    local text = selection.visual_text()
+    vim.cmd("normal! <Esc>")
+    if not text or text == "" then
+        return nil, "No selected text to replace"
+    end
+    if mode == "\22" then
+        return nil, "blockwise replace is not supported"
+    end
+    local start_pos = vim.fn.getpos("'<")
+    local end_pos = vim.fn.getpos("'>")
+    local start_row, start_col = start_pos[2] - 1, start_pos[3] - 1
+    local end_row = end_pos[2] - 1
+    local end_col
+    if mode == "V" then
+        start_col = 0
+        local line = vim.api.nvim_buf_get_lines(0, end_row, end_row + 1, false)[1] or ""
+        end_col = #line
+    else
+        end_col = end_pos[3]
+    end
+    return {
+        text = text,
+        start_row = start_row,
+        start_col = start_col,
+        end_row = end_row,
+        end_col = end_col,
+    }
+end
+
+function M.translate_replace()
+    ensure_setup()
+    local bufnr = vim.api.nvim_get_current_buf()
+    local tick = vim.api.nvim_buf_get_changedtick(bufnr)
+    local target, range_error = visual_replace_range()
+    if range_error then
+        util.notify(range_error, vim.log.levels.WARN)
+        return
+    end
+    if not target then
+        local word = selection.word_range_under_cursor(0)
+        if not word then
+            util.notify("No English word under cursor", vim.log.levels.WARN)
+            return
+        end
+        target = {
+            text = word.text,
+            start_row = word.row,
+            start_col = word.start_col,
+            end_row = word.row,
+            end_col = word.end_col,
+        }
+    end
+
+    local options = vim.tbl_deep_extend("force", {}, M._config, {
+        source_lang = M._config.source_lang,
+        target_lang = M._config.target_lang,
+    })
+
+    local function replace_with(translation)
+        if vim.api.nvim_buf_get_changedtick(bufnr) ~= tick then
+            util.notify("The buffer changed while translating; not replacing", vim.log.levels.WARN)
+            return
+        end
+        local lines = vim.split(translation, "\n", { plain = true })
+        local ok, replace_error = pcall(
+            vim.api.nvim_buf_set_text,
+            bufnr,
+            target.start_row,
+            target.start_col,
+            target.end_row,
+            target.end_col,
+            lines
+        )
+        if not ok then
+            util.notify("Replace failed: " .. tostring(replace_error), vim.log.levels.ERROR)
+            return
+        end
+        util.notify("Replaced with translation", vim.log.levels.INFO)
+    end
+
+    local entry = local_lookup(target.text, options)
+    if entry then
+        replace_with(entry.zh)
+        return
+    end
+
+    engine.request(target.text, options, {
+        flavor = "word",
+        channel = "replace",
+        cancel_previous = true,
+        stream = false,
+    }, function(response, translate_error)
+        if translate_error then
+            util.notify(translate_error, vim.log.levels.ERROR)
+            return
+        end
+        local translation = type(response) == "table" and response.translation or nil
+        if type(translation) ~= "string" or util.trim(translation) == "" then
+            util.notify("Empty translation", vim.log.levels.WARN)
+            return
+        end
+        replace_with(translation)
+    end)
+end
+
 function M.translate_comment(context)
     ensure_setup()
     return comments.translate_at_cursor(context)
@@ -346,6 +582,34 @@ end
 function M.check_comments(options)
     ensure_setup()
     return comments.check(options)
+end
+
+function M.review()
+    ensure_setup()
+    local bufnr = vim.api.nvim_get_current_buf()
+    local items = comments.review_items(bufnr)
+    if #items == 0 then
+        util.notify("No translatable comments in this buffer", vim.log.levels.INFO)
+        return
+    end
+    vim.ui.select(items, {
+        prompt = "PigTranslation review",
+        format_item = function(item)
+            return item.label
+        end,
+    }, function(choice)
+        if not choice then
+            return
+        end
+        if vim.api.nvim_buf_is_valid(bufnr) then
+            vim.api.nvim_set_current_buf(bufnr)
+            local line = vim.api.nvim_buf_get_lines(bufnr, choice.lnum - 1, choice.lnum, false)[1]
+                or ""
+            local col = math.min(choice.col, #line)
+            vim.api.nvim_win_set_cursor(0, { choice.lnum, col })
+        end
+        M.translate_comment({ origin = "review" })
+    end)
 end
 
 function M.comment_mode()

@@ -851,5 +851,74 @@ translate.set_comment_mode("manual")
 assert_equal("manual", translate.comment_mode(), "set_comment_mode should switch back to manual")
 assert_equal(2, vim.fn.exists(":PigTranslationCommentMode"), "the PigTranslationCommentMode command should exist")
 
+-- new commands and small feature pack
+for _, command in ipairs({
+    "PigTranslationProvider",
+    "PigTranslationLanguage",
+    "PigTranslationCacheStats",
+    "PigTranslationCacheClear",
+    "PigTranslationClipboard",
+    "PigTranslationReplace",
+    "PigTranslationGlossary",
+    "PigTranslationGlossaryReload",
+    "PigTranslationReview",
+}) do
+    assert_equal(2, vim.fn.exists(":" .. command), command .. " should exist")
+end
+
+local cache_stats = translate.cache_stats()
+assert_equal("table", type(cache_stats), "cache_stats should return a table")
+translate.cache_clear("memory")
+assert_equal(0, translate.cache_stats().memory, "cache_clear should empty the memory cache")
+
+-- project glossary
+local glossary_root = vim.fn.tempname()
+vim.fn.mkdir(glossary_root .. "/.git", "p")
+vim.fn.mkdir(glossary_root .. "/.pig-translation", "p")
+vim.fn.writefile(
+    { '{"功能":"feature","缓存":"cache"}' },
+    glossary_root .. "/.pig-translation/glossary.json"
+)
+local glossary_buf = vim.api.nvim_create_buf(false, true)
+vim.api.nvim_buf_set_name(glossary_buf, glossary_root .. "/sample.lua")
+local glossary_options = require("pig-translation.config").build({ glossary = { enabled = true } })
+local glossary = require("pig-translation.glossary").load(glossary_buf, glossary_options)
+assert_equal(2, glossary and glossary.count, "glossary should load two terms")
+assert(glossary.prompt:find("功能=feature", 1, true), "glossary prompt should include 功能")
+assert(
+    require("pig-translation.comments")._prompt(1, glossary):find("缓存=cache", 1, true),
+    "comment prompt should include the glossary"
+)
+vim.api.nvim_buf_delete(glossary_buf, { force = true })
+vim.fn.delete(glossary_root, "rf")
+
+-- LSP code-action augmentation
+local lsp_actions = require("pig-translation.lsp")._append({ { action = { title = "LSP" }, ctx = {} } }, 0, 1)
+assert_equal(2, #lsp_actions, "lsp._append should add one action")
+assert_equal(
+    "PigTranslation: Translate comment",
+    lsp_actions[2].action.title,
+    "lsp._append should add the translate action"
+)
+
+-- review list
+new_comment_buffer("lua", { "-- 中文 review", "local review = 1" })
+local review_items = require("pig-translation.comments").review_items(vim.api.nvim_get_current_buf())
+assert(#review_items >= 1, "review_items should list the comment")
+
+-- preview accepts with <CR>
+local preview = require("pig-translation.preview")
+local preview_accepted = false
+local preview_shown = preview.show(
+    { { comment = { text = "-- 中文" }, translation = "-- English" } },
+    { on_accept = function()
+        preview_accepted = true
+    end }
+)
+assert_equal(true, preview_shown, "preview should open")
+vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<CR>", true, false, true), "x", false)
+vim.wait(100)
+assert_equal(true, preview_accepted, "preview should accept with <CR>")
+
 print("pig-translation tests passed")
 vim.cmd("quitall!")
