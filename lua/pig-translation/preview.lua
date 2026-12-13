@@ -46,7 +46,7 @@ function M.show(items, opts)
             table.insert(lines, "")
         end
         local source = vim.split(item.comment.text or "", "\n", { plain = true })
-        local translation = vim.split(item.translation or "", "\n", { plain = true })
+        local translation = item.target or vim.split(item.translation or "", "\n", { plain = true })
         for _, line in ipairs(source) do
             table.insert(lines, "- " .. line)
             max_width = math.max(max_width, vim.fn.strdisplaywidth("- " .. line))

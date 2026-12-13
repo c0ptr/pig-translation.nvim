@@ -1429,6 +1429,27 @@ local function apply_bilingual(comment, lines, break_undo, join_undo)
     return true
 end
 
+local function preview_target(comment, translation)
+    local lines = split_translation(translation)
+    for index, line in ipairs(lines) do
+        lines[index] = sanitize_line(line, comment)
+    end
+    while #lines > 0 and lines[#lines] == "" do
+        table.remove(lines)
+    end
+    while #lines > 0 and lines[1] == "" do
+        table.remove(lines, 1)
+    end
+    if #lines == 0 then
+        return {}
+    end
+    local style = state.options and state.options.comment_translation.style or "replace"
+    if style == "bilingual" then
+        return { bilingual_text(comment, lines) }
+    end
+    return lines
+end
+
 local function apply_comment(comment, translation, break_undo, join_undo)
     local lines = split_translation(translation)
     for index, line in ipairs(lines) do
@@ -1780,7 +1801,11 @@ function M._translate(comments, context)
         local preview_items = {}
         for index, comment in ipairs(comments) do
             if results[index] then
-                table.insert(preview_items, { comment = comment, translation = results[index] })
+                table.insert(preview_items, {
+                    comment = comment,
+                    translation = results[index],
+                    target = preview_target(comment, results[index]),
+                })
             end
         end
         if #preview_items > 0 and ct.preview then
