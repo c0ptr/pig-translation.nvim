@@ -24,7 +24,9 @@
             /,****/ /,****/ /,****/ /,****/
 ```
 
-# pig-translation · v0.4
+# pig-translation.nvim
+
+**v0.4**
 
 [中文文档](README.zh-CN.md) | [English](README.md)
 
