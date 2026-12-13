@@ -2,7 +2,7 @@
 
 # pig-translation.nvim
 
-**v0.4**
+**v0.5**
 
 [中文文档](README.zh-CN.md) | [English](README.md)
 
