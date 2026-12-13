@@ -157,49 +157,44 @@ M.defaults = {
 
 local function validate(options)
     local comment_translation = options.comment_translation
-    vim.validate({
-        source_lang = { options.source_lang, "string" },
-        target_lang = { options.target_lang, "string" },
-        provider = {
-            options.provider,
-            function(value)
-                return value == "chatgpt" or value == "copilot" or value == "gemini" or value == "deepseek" or value == "youdao"
-            end,
-            "'chatgpt', 'copilot', 'gemini', 'deepseek' or 'youdao'",
-        },
-        hover_delay = { options.hover.delay_ms, "number" },
-        cache_size = { options.cache.max_entries, "number" },
-        cache_disk_size = { options.cache.max_disk_entries, "number" },
-        cache_persist = { options.cache.persist, "boolean" },
-        local_dictionary_enabled = { options.local_dictionary.enabled, "boolean" },
-        local_dictionary_user_file = { options.local_dictionary.user_file, "string" },
-        stream_enabled = { options.stream.enabled, "boolean" },
-        ui_max_width = { options.ui.max_width, "number" },
-        comment_translation_enabled = { comment_translation.enabled, "boolean" },
-        comment_translation_mode = {
-            comment_translation.mode,
-            function(value)
-                return value == "manual" or value == "auto"
-            end,
-            "'manual' or 'auto'",
-        },
-        comment_translation_target_lang = { comment_translation.target_lang, "string" },
-        comment_translation_source_lang = { comment_translation.source_lang, "string" },
-        comment_translation_debounce = { comment_translation.debounce_ms, "number" },
-        comment_translation_max_batch = { comment_translation.max_batch, "number" },
-        comment_translation_max_chars = { comment_translation.max_chars, "number" },
-        comment_translation_use_treesitter = { comment_translation.use_treesitter, "boolean" },
-        comment_translation_notify = {
-            comment_translation.notify,
-            function(value)
-                return value == "always" or value == "on_error" or value == "never"
-            end,
-            "'always', 'on_error' or 'never'",
-        },
-        comment_translation_filetypes = { comment_translation.filetypes, "table", true },
-        comment_translation_exclude = { comment_translation.exclude_filetypes, "table" },
-        comment_translation_skip_patterns = { comment_translation.skip_patterns, "table" },
-    })
+    -- Neovim 0.13: vim.validate{<table>} is deprecated (removed in 1.0); use positional args.
+    vim.validate("source_lang", options.source_lang, "string")
+    vim.validate("target_lang", options.target_lang, "string")
+    vim.validate("provider", options.provider, function(value)
+        return value == "chatgpt"
+            or value == "copilot"
+            or value == "gemini"
+            or value == "deepseek"
+            or value == "youdao"
+    end, "'chatgpt', 'copilot', 'gemini', 'deepseek' or 'youdao'")
+    vim.validate("hover_delay", options.hover.delay_ms, "number")
+    vim.validate("cache_size", options.cache.max_entries, "number")
+    vim.validate("cache_disk_size", options.cache.max_disk_entries, "number")
+    vim.validate("cache_persist", options.cache.persist, "boolean")
+    vim.validate("local_dictionary_enabled", options.local_dictionary.enabled, "boolean")
+    vim.validate("local_dictionary_user_file", options.local_dictionary.user_file, "string")
+    vim.validate("stream_enabled", options.stream.enabled, "boolean")
+    vim.validate("ui_max_width", options.ui.max_width, "number")
+    vim.validate("comment_translation_enabled", comment_translation.enabled, "boolean")
+    vim.validate("comment_translation_mode", comment_translation.mode, function(value)
+        return value == "manual" or value == "auto"
+    end, "'manual' or 'auto'")
+    vim.validate("comment_translation_target_lang", comment_translation.target_lang, "string")
+    vim.validate("comment_translation_source_lang", comment_translation.source_lang, "string")
+    vim.validate("comment_translation_debounce", comment_translation.debounce_ms, "number")
+    vim.validate("comment_translation_max_batch", comment_translation.max_batch, "number")
+    vim.validate("comment_translation_max_chars", comment_translation.max_chars, "number")
+    vim.validate(
+        "comment_translation_use_treesitter",
+        comment_translation.use_treesitter,
+        "boolean"
+    )
+    vim.validate("comment_translation_notify", comment_translation.notify, function(value)
+        return value == "always" or value == "on_error" or value == "never"
+    end, "'always', 'on_error' or 'never'")
+    vim.validate("comment_translation_filetypes", comment_translation.filetypes, "table", true)
+    vim.validate("comment_translation_exclude", comment_translation.exclude_filetypes, "table")
+    vim.validate("comment_translation_skip_patterns", comment_translation.skip_patterns, "table")
 
     if options.hover.delay_ms < 0 then
         error("PigTranslation: hover.delay_ms must not be negative")
@@ -228,20 +223,27 @@ function M.build(options)
     -- must replace the default list instead of being extended by it.
     if type(options) == "table" and type(options.comment_translation) == "table" then
         if options.comment_translation.filetypes ~= nil then
-            merged.comment_translation.filetypes = vim.deepcopy(options.comment_translation.filetypes)
+            merged.comment_translation.filetypes =
+                vim.deepcopy(options.comment_translation.filetypes)
         end
         if options.comment_translation.exclude_filetypes ~= nil then
-            merged.comment_translation.exclude_filetypes = vim.deepcopy(options.comment_translation.exclude_filetypes)
+            merged.comment_translation.exclude_filetypes =
+                vim.deepcopy(options.comment_translation.exclude_filetypes)
         end
         if options.comment_translation.skip_patterns ~= nil then
-            merged.comment_translation.skip_patterns = vim.deepcopy(options.comment_translation.skip_patterns)
+            merged.comment_translation.skip_patterns =
+                vim.deepcopy(options.comment_translation.skip_patterns)
         end
     end
 
     -- Keep secrets out of the default table and make environment configuration
     -- convenient for lazy.nvim users.
-    merged.chatgpt.api_key = merged.chatgpt.api_key or vim.env.OPENAI_API_KEY or vim.env.CHATGPT_API_KEY
-    merged.copilot.api_key = merged.copilot.api_key or vim.env.GITHUB_TOKEN or vim.env.COPILOT_API_KEY
+    merged.chatgpt.api_key = merged.chatgpt.api_key
+        or vim.env.OPENAI_API_KEY
+        or vim.env.CHATGPT_API_KEY
+    merged.copilot.api_key = merged.copilot.api_key
+        or vim.env.GITHUB_TOKEN
+        or vim.env.COPILOT_API_KEY
     merged.gemini.api_key = merged.gemini.api_key or vim.env.GEMINI_API_KEY
     merged.deepseek.api_key = merged.deepseek.api_key or vim.env.DEEPSEEK_API_KEY
     merged.youdao.app_key = merged.youdao.app_key or vim.env.YOUDAO_APP_KEY
