@@ -1,7 +1,7 @@
 *pig-translation*             Translate words, selections and code comments in Neovim
 
 ==============================================================================
-Contents                                                           *pig-translation*
+Contents                                                  *pig-translation-contents*
 
   1. Setup ................................................ |pig-translation-setup|
   2. Commands ............................................. |pig-translation-commands|
