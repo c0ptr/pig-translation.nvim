@@ -1,11 +1,15 @@
-# pig-translation · v0.4
+# pig-translation.nvim
 
-[中文文档](README.zh-CN.md) | [English](README.md)
+**v0.5** · [中文文档](README.zh-CN.md) | [English](README.md)
 
 ![Neovim](https://img.shields.io/badge/Neovim-%3E%3D0.10-57A143?logo=neovim&logoColor=white)
-![Version](https://img.shields.io/badge/version-0.4-blue)
+![Version](https://img.shields.io/badge/version-0.5-blue)
 
-Neovim 异步翻译插件：翻译光标下的单词、选中的文本；写代码时还能把注释自动翻译成英文。
+一个给 Neovim 用的翻译小插件，可以：
+
+- 翻译光标下的单词，或选中的文本；
+- 写代码时翻译注释；
+- 在真正写入前先预览。
 
 ```
 // 你好，世界！        →  // Hello World!
@@ -13,67 +17,347 @@ Neovim 异步翻译插件：翻译光标下的单词、选中的文本；写代�
 // Привет, мир         →  // Hello world!
 ```
 
-注释识别支持**所有编程语言**（有 Tree-sitter 解析器时用语法节点，否则用 `commentstring`）。源语言按**书写系统自动识别**：中文、日语、韩语、俄语、阿拉伯语……全部开箱即用。
+支持所有编程语言。装了 Tree-sitter 解析器时用语法节点识别注释，没装时用
+Neovim 的 `commentstring` 设置。源语言会自动识别。
 
-## 安装
+---
+
+## 快速开始（5 分钟）
+
+### 1. 安装
+
+用 [lazy.nvim](https://github.com/folke/lazy.nvim) 的话，新建文件：
+
+`lua/plugins/pig-translation.lua`
 
 ```lua
-{
-  "c0ptr/pig-translation",
+return {
+  "c0ptr/pig-translation.nvim",
   main = "pig-translation",
   event = "VeryLazy",
-  opts = {},
+  opts = {
+    provider = "deepseek",
+    comment_translation = { mode = "manual" },
+  },
 }
 ```
 
-## 配置
+LazyVim 用户：上面的文件会被自动加载。  
+普通 lazy.nvim 用户：把同样的表放进 `require("lazy").setup({ ... })` 里。
 
-常用单词可离线即时翻译（内置词典）；句子和注释翻译需要一个服务密钥（ChatGPT / Copilot / Gemini / DeepSeek / 有道 任选其一）：
+不用 lazy.nvim 的话，按你平时的方式安装仓库，然后调用：
 
 ```lua
 require("pig-translation").setup({
-  provider = "deepseek", -- chatgpt | copilot | gemini | deepseek | youdao
-
-  -- 写代码时把中日韩俄等语言的注释自动翻译成英文
-  comment_translation = {
-    mode = "auto",      -- "manual" 或 "auto"
-    target_lang = "en", -- 反向翻译设为 "zh-CN"
-  },
+  provider = "deepseek",
 })
 ```
 
-密钥从环境变量读取（`DEEPSEEK_API_KEY`、`OPENAI_API_KEY`…），也可以写 `deepseek = { api_key = "..." }`。
+改完配置后重启 Neovim。
 
-## 快捷键与命令
+### 2. 设置 API Key
 
-| 操作 | 作用 |
+句子和注释由在线服务翻译，需要**一个**服务商的密钥。上面的例子用 DeepSeek：
+
+```sh
+# ~/.zshrc（或 ~/.bashrc）
+export DEEPSEEK_API_KEY="sk-..."
+```
+
+然后重开终端和 Neovim。也可以直接写在 Lua 里：
+
+```lua
+require("pig-translation").setup({
+  provider = "deepseek",
+  deepseek = { api_key = "sk-..." },
+})
+```
+
+常见英文单词在目标语言为中文时可以用内置词典离线翻译，不需要密钥。
+
+### 3. 试一试
+
+打开一个带注释的代码文件，例如：
+
+```lua
+-- 你好，世界
+local x = 1
+```
+
+把光标放在注释上，执行：
+
+```vim
+:PigTranslationComment
+```
+
+或者用默认快捷键：
+
+```
+<leader>tc
+```
+
+`<leader>` 是 `vim.g.mapleader` 设置的键，通常是**空格**或 **`\`**。
+可以用下面的命令查看：
+
+```vim
+:lua print(vim.g.mapleader)
+```
+
+---
+
+## 每种模式是做什么的
+
+### 翻译单词或选中文本
+
+- 光标放在单词上，按 `<leader>tw`。
+- 用 `v`（或 `V`）选中文本，再按 `<leader>tw`。
+
+结果会出现在一个小浮窗里。按 `q` 或 `:PigTranslationClose` 关闭。
+
+### 翻译当前注释
+
+- 光标放在注释上，按 `<leader>tc`，或执行 `:PigTranslationComment`。
+
+### 翻译整个缓冲区的注释
+
+- 按 `<leader>tC`，或执行 `:PigTranslationComments`。
+
+### 自动翻译注释
+
+把 `mode` 改成 `"auto"`：
+
+```lua
+comment_translation = {
+  mode = "auto",
+  preview = true, -- 先预览
+}
+```
+
+插件会在你退出插入模式时翻译注释。`preview = true` 会先显示 diff：
+
+- `<CR>` 接受并写入
+- `<Esc>`（或 `q`）拒绝，保留原文
+
+### 撤销
+
+一次 `u` 撤销一次翻译。批量翻译多条注释时，整个批次算一步撤销。
+
+---
+
+## 注释样式
+
+设置 `comment_translation.style`：
+
+```lua
+comment_translation = {
+  style = "replace",           -- "replace" | "append" | "bilingual"
+  order = "translation_first", -- "translation_first" | "original_first"
+}
+```
+
+### `replace`（默认）
+
+```lua
+-- 中文注释
+```
+
+变成：
+
+```lua
+-- English comment
+```
+
+### `append`
+
+保留原文，另起一行加译文。
+
+`order = "translation_first"`：
+
+```lua
+-- English comment
+-- 中文注释
+```
+
+`order = "original_first"`：
+
+```lua
+-- 中文注释
+-- English comment
+```
+
+### `bilingual`
+
+两种语言放在同一行，`order` 控制顺序：
+
+```lua
+-- English comment（中文注释）
+```
+
+或：
+
+```lua
+-- 中文注释（English comment）
+```
+
+双语模式永远只占一行，不会自动退化成两行。括号样式可以用
+`bilingual_separator` 修改。
+
+块注释同样支持，例如 C：
+
+```c
+/* English comment（中文注释） */
+```
+
+---
+
+## 项目术语表（可选）
+
+如果项目里有固定术语，可以在项目根目录建：
+
+`.pig-translation/glossary.json`
+
+```json
+{
+  "功能": "feature",
+  "缓存": "cache",
+  "接口": "API"
+}
+```
+
+插件会从当前 buffer 的 git 根目录向上查找这个文件，并把术语加进每次注释翻译
+请求，保证用词一致。
+
+也支持 `.pig-translation.json` 或数组：
+
+```json
+[
+  { "source": "功能", "target": "feature" },
+  "缓存=cache"
+]
+```
+
+命令：
+
+- `:PigTranslationGlossary` 查看当前 buffer 加载到的术语表。
+- `:PigTranslationGlossaryReload` 修改文件后重新加载。
+
+---
+
+## 常用命令
+
+| 命令 | 作用 |
 | --- | --- |
-| `<leader>tw` | 翻译光标下单词 / 选中文本 |
-| `<leader>tc` | 翻译光标处注释 / 选中注释 |
-| `<leader>tC` | 翻译整个缓冲区注释 |
-| `:PigTranslation [文本]` | 翻译文本 / 选区 / 单词 |
-| `:PigTranslationComment` | 翻译光标处注释（支持 `:4,9PigTranslationComment`） |
-| `:PigTranslationComments` | 翻译缓冲区全部注释 |
-| `:PigTranslationCommentMode [auto\|manual\|toggle\|off]` | 切换注释翻译模式 |
-| `:PigTranslationCommentsCheck` | 把待翻译注释列到 quickfix |
+| `:PigTranslation [文本]` | 翻译文本 / 选区 / 光标下的单词 |
+| `:PigTranslationComment` | 翻译光标处的注释 |
+| `:PigTranslationComments` | 翻译整个缓冲区的注释 |
+| `:PigTranslationCommentMode` | 查看或切换 auto/manual/off 模式 |
+| `:PigTranslationCommentsCheck` | 把可翻译注释列到 quickfix |
+| `:PigTranslationProvider` | 查看或切换服务商 |
+| `:PigTranslationLanguage` | 查看或切换目标语言 |
+| `:PigTranslationClipboard` | 翻译系统剪贴板 |
+| `:PigTranslationReplace` | 翻译并原地替换单词/选区 |
+| `:PigTranslationCacheStats` | 查看缓存大小 |
+| `:PigTranslationCacheClear` | 清除缓存 |
+| `:PigTranslationReview` | 从列表里选一条注释翻译 |
 
-## 功能特性
+默认快捷键是 `<leader>tw`、`<leader>tc`、`<leader>tC`，可以用 `keymaps`
+选项修改。
 
-- **单词/文本翻译** — 光标单词、可视选区、鼠标悬停；浮动窗口显示原文、音标（IPA）、译文，支持流式输出。
-- **注释翻译** — 自动（退出插入模式时）或手动；保留注释标记、缩进、` * ` 装饰、行内/块注释；跳过 `eslint-disable`、`noqa`、`SPDX`、modeline 等指令。
-- **任意语言 → 英文** — 按书写系统自动识别（中日韩、西里尔、希腊、阿拉伯、希伯来、泰文、天城文…）；可用 `source_lang = "ja"` 限定；`target_lang = "zh-CN"` 反向。
-- **任意编程语言** — Tree-sitter 优先，`commentstring` 兜底。
-- **离线与省钱** — 内置 2000 词词典（IPA + 中文释义）、持久缓存、批量请求、极简提示词。
-- **安全** — 不碰代码和字符串；一次 `u` 撤销翻译；请求期间继续编辑只会在注释本身未变时应用。
+---
+
+## 服务商与 API Key
+
+| 服务商 | `provider =` | 环境变量 |
+| --- | --- | --- |
+| DeepSeek | `"deepseek"` | `DEEPSEEK_API_KEY` |
+| ChatGPT / OpenAI | `"chatgpt"` | `OPENAI_API_KEY` 或 `CHATGPT_API_KEY` |
+| GitHub Copilot | `"copilot"` | `GITHUB_TOKEN` 或 `COPILOT_API_KEY` |
+| Gemini | `"gemini"` | `GEMINI_API_KEY` |
+| 有道 | `"youdao"` | `YOUDAO_APP_KEY` + `YOUDAO_APP_SECRET` |
+
+插件只发送你要翻译的文本（单词、选区或注释），不会发送整个 buffer。
+想完全关闭注释翻译，可以设置：
+
+```lua
+comment_translation = { enabled = false }
+```
+
+---
+
+## 预览
+
+设置：
+
+```lua
+comment_translation = { preview = true }
+```
+
+翻译完成后会出现 diff 窗口：
+
+```diff
+- 中文注释
++ English comment
+```
+
+- `<CR>` 接受
+- `<Esc>` 或 `q` 拒绝
+
+`bilingual` 模式下，预览里显示的是最终合并后的一行结果。
+
+---
+
+## 常见问题
+
+**按 `<leader>tc` 没反应。**  
+先用 `:lua print(vim.g.mapleader)` 确认 leader 键，并确认光标在注释里。
+可以执行 `:PigTranslationCommentsCheck` 看看插件能识别到哪些注释。
+
+**提示没有 API Key。**  
+按上面的表格设置对应环境变量，然后重启 Neovim。
+
+**注释没有自动翻译。**  
+把 `mode` 设为 `"auto"`。自动模式在退出插入模式时执行；只想手动翻译就保持
+`"manual"`。
+
+**预览里按了什么都没写入。**  
+按 `<CR>` 接受；`<Esc>` 是拒绝。
+
+**Tree-sitter 报错。**  
+Tree-sitter 是可选的。设置
+`comment_translation = { use_treesitter = false }` 只用 `commentstring` 识别。
+
+**怎么临时关闭？**  
+执行 `:PigTranslationCommentMode off`，或设置
+`comment_translation = { enabled = false }`。
+
+---
+
+## 名词解释
+
+- **`<leader>`** — 配置里设置的前缀键，通常是空格或 `\`。用
+  `:lua print(vim.g.mapleader)` 查看。
+- **lazy.nvim** — 插件管理器。写 `opts` 时，lazy.nvim 会自动调用
+  `require("pig-translation").setup(opts)`。
+- **provider（服务商）** — 提供在线翻译的服务，例如 DeepSeek、OpenAI。
+- **API Key** — 服务商给你的密钥字符串。
+- **quickfix** — Neovim 的结果/错误列表，用 `:copen` 打开。
+- **commentstring** — Neovim 的一个选项，用来告诉插件当前文件用什么符号
+  写注释。
+- **Tree-sitter** — 可选的语法解析器；不装也能用。
 
 ## 环境要求
 
-Neovim ≥ 0.10，`curl`。Tree-sitter 解析器可选（推荐安装以获得精确注释识别）。
+- Neovim 0.10 或更高版本
+- `curl`
+- 一个服务商的 API Key（离线单词词典不需要）
+- Tree-sitter 解析器可选
+
+完整配置项见 `:help pig-translation`。
 
 ## 备注
 
-- 注释会发送给所配置的服务商；可 `comment_translation = { enabled = false }` 关闭。
-- 全部配置项见 `:help pig-translation` 与 [doc/pig-translation.txt](doc/pig-translation.txt)。
+- 注释会发送给所配置的服务商。
+- 一次 `u` 撤销一次翻译。
 - 更新日志：[CHANGELOG.md](CHANGELOG.md)。路线图：[ROADMAP.md](ROADMAP.md)。
 
 ## License
