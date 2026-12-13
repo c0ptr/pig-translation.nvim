@@ -920,5 +920,37 @@ vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<CR>", true, false, true),
 vim.wait(100)
 assert_equal(true, preview_accepted, "preview should accept with <CR>")
 
+-- comment styles: replace / append / bilingual
+local function apply_style(style, order, filetype, input, translation)
+    translate.setup(comment_options({ style = style, order = order }))
+    new_comment_buffer(filetype, input)
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    mock_translation(translation)
+    translate.translate_comment()
+    vim.wait(150)
+    return vim.api.nvim_buf_get_lines(0, 0, -1, false)
+end
+
+local append_after = apply_style("append", "original_first", "lua", { "-- 中文" }, "English")
+assert_equal("-- 中文", append_after[1], "append should keep the original first")
+assert_equal("-- English", append_after[2], "append should add the translation")
+
+local append_before = apply_style("append", "translation_first", "lua", { "-- 中文" }, "English")
+assert_equal("-- English", append_before[1], "append should put the translation first")
+assert_equal("-- 中文", append_before[2], "append should keep the original second")
+
+local bilingual_after = apply_style("bilingual", "original_first", "lua", { "-- 中文" }, "English")
+assert_equal("-- 中文（English）", bilingual_after[1], "bilingual original_first")
+
+local bilingual_before = apply_style("bilingual", "translation_first", "lua", { "-- 中文" }, "English")
+assert_equal("-- English（中文）", bilingual_before[1], "bilingual translation_first")
+
+local block_append = apply_style("append", "original_first", "c", { "/* 中文 */" }, "English")
+assert_equal("/* 中文 */", block_append[1], "block append should keep the original")
+assert_equal("/* English */", block_append[2], "block append should add a translated block")
+
+local block_bilingual = apply_style("bilingual", "translation_first", "c", { "/* 中文 */" }, "English")
+assert_equal("/* English（中文） */", block_bilingual[1], "block bilingual should stay on one line")
+
 print("pig-translation tests passed")
 vim.cmd("quitall!")

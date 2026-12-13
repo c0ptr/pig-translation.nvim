@@ -6,6 +6,10 @@
 
 - **Preview before apply.** `comment_translation.preview = true` shows the
   proposed comment translations as a diff; `<CR>` accepts and `<Esc>` rejects.
+- **Comment styles.** `comment_translation.style` accepts `"replace"`,
+  `"append"`, or `"bilingual"`; `order` chooses translation-first or
+  original-first, and `bilingual_separator` customizes the parentheses.
+  Bilingual always stays on one line.
 - **Project glossary.** `.pig-translation/glossary.json` (or
   `.pig-translation.json`) is loaded from the git root and injected into every
   comment prompt. Object maps (`{ "功能": "feature" }`) and arrays of

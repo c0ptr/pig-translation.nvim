@@ -50,6 +50,9 @@ M.defaults = {
         debounce_ms = 500,
         max_batch = 6,
         max_chars = 3000,
+        style = "replace", -- "replace" | "append" | "bilingual"
+        order = "translation_first", -- "translation_first" | "original_first"
+        bilingual_separator = "（%s）", -- %s is the part that goes inside the parentheses
         preview = false, -- show a diff preview instead of applying immediately
         notify = "on_error", -- "always" | "on_error" | "never"
         skip_patterns = {
@@ -195,6 +198,17 @@ local function validate(options)
     vim.validate("comment_translation_debounce", comment_translation.debounce_ms, "number")
     vim.validate("comment_translation_max_batch", comment_translation.max_batch, "number")
     vim.validate("comment_translation_max_chars", comment_translation.max_chars, "number")
+    vim.validate("comment_translation_style", comment_translation.style, function(value)
+        return value == "replace" or value == "append" or value == "bilingual"
+    end, "replace, append or bilingual")
+    vim.validate("comment_translation_order", comment_translation.order, function(value)
+        return value == "translation_first" or value == "original_first"
+    end, "translation_first or original_first")
+    vim.validate(
+        "comment_translation_bilingual_separator",
+        comment_translation.bilingual_separator,
+        "string"
+    )
     vim.validate("comment_translation_preview", comment_translation.preview, "boolean")
     vim.validate(
         "comment_translation_use_treesitter",

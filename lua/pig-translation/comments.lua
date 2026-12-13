@@ -1319,6 +1319,116 @@ local function collapse_text(comment, lines)
     return prefix .. joined .. suffix
 end
 
+local function begin_undo(comment, break_undo, join_undo)
+    local bufnr = comment.bufnr
+    if break_undo then
+        -- Setting 'undolevels' (even to the same value) closes the current
+        -- undo block, so one `u` reverts only the translation instead of the
+        -- user's previous typing.  Do this only when an edit is guaranteed.
+        local undo_levels = vim.bo[bufnr].undolevels
+        pcall(function()
+            vim.bo[bufnr].undolevels = undo_levels
+        end)
+    elseif join_undo then
+        -- A batch is one undo step: join this comment to the previous one.
+        pcall(vim.cmd, "undojoin")
+    end
+end
+
+local function comment_indent(comment)
+    local line = vim.api.nvim_buf_get_lines(
+        comment.bufnr,
+        comment.start_row,
+        comment.start_row + 1,
+        false
+    )[1] or ""
+    return line:match("^%s*") or ""
+end
+
+local function append_comment_lines(comment, lines)
+    local indent = comment_indent(comment)
+    if comment.kind == "line" then
+        local marker = comment.marker or "--"
+        local result = {}
+        for _, line in ipairs(lines) do
+            if line == "" then
+                table.insert(result, indent .. marker)
+            else
+                table.insert(result, indent .. marker .. " " .. line)
+            end
+        end
+        return result
+    end
+
+    local joined = util.trim(table.concat(lines, " "))
+    if joined == "" then
+        return {}
+    end
+    local open = comment.marker or "/*"
+    local close = (comment.close_suffix or ""):match("^%s*([^%s]+)") or ""
+    return { indent .. open .. " " .. joined .. (close ~= "" and (" " .. close) or "") }
+end
+
+local function bilingual_text(comment, lines)
+    local ct = state.options.comment_translation
+    local separator = ct.bilingual_separator or "（%s）"
+    local original = util.trim((comment.text or ""):gsub("\n", " "))
+    local translated = util.trim(table.concat(lines, " "))
+    local function decorate(text)
+        local ok, formatted = pcall(string.format, separator, text)
+        return ok and formatted or ("（" .. text .. "）")
+    end
+    if ct.order == "original_first" then
+        return original .. decorate(translated)
+    end
+    return translated .. decorate(original)
+end
+
+local function apply_append(comment, lines, break_undo, join_undo)
+    local new_lines = append_comment_lines(comment, lines)
+    if #new_lines == 0 then
+        return false, "empty translation"
+    end
+    begin_undo(comment, break_undo, join_undo)
+    local order = state.options.comment_translation.order or "translation_first"
+    local row = order == "original_first" and (comment.end_row + 1) or comment.start_row
+    vim.api.nvim_buf_set_lines(comment.bufnr, row, row, false, new_lines)
+    return true
+end
+
+local function apply_bilingual(comment, lines, break_undo, join_undo)
+    local combined = bilingual_text(comment, lines)
+    if combined == "" then
+        return false, "empty translation"
+    end
+    begin_undo(comment, break_undo, join_undo)
+    if #comment.spans == 1 then
+        local span = comment.spans[1]
+        vim.api.nvim_buf_set_text(
+            comment.bufnr,
+            span.row,
+            span.start_col,
+            span.row,
+            span.end_col,
+            { combined }
+        )
+        return true
+    end
+    local collapsed = collapse_text(comment, { combined })
+    if not collapsed then
+        return false, "empty translation"
+    end
+    vim.api.nvim_buf_set_text(
+        comment.bufnr,
+        comment.start_row,
+        comment.start_col,
+        comment.end_row,
+        comment.end_col,
+        { collapsed }
+    )
+    return true
+end
+
 local function apply_comment(comment, translation, break_undo, join_undo)
     local lines = split_translation(translation)
     for index, line in ipairs(lines) do
@@ -1340,19 +1450,14 @@ local function apply_comment(comment, translation, break_undo, join_undo)
         return false, "translation is identical to the source"
     end
 
-    local bufnr = comment.bufnr
-    if break_undo then
-        -- Setting 'undolevels' (even to the same value) closes the current
-        -- undo block, so one `u` reverts only the translation instead of the
-        -- user's previous typing.  Do this only when an edit is guaranteed.
-        local undo_levels = vim.bo[bufnr].undolevels
-        pcall(function()
-            vim.bo[bufnr].undolevels = undo_levels
-        end)
-    elseif join_undo then
-        -- A batch is one undo step: join this comment to the previous one.
-        pcall(vim.cmd, "undojoin")
+    local style = state.options and state.options.comment_translation.style or "replace"
+    if style == "append" then
+        return apply_append(comment, lines, break_undo, join_undo)
+    elseif style == "bilingual" then
+        return apply_bilingual(comment, lines, break_undo, join_undo)
     end
+
+    begin_undo(comment, break_undo, join_undo)
 
     local core = comment.spans
     if #lines == #core then
@@ -1364,7 +1469,7 @@ local function apply_comment(comment, translation, break_undo, join_undo)
             first_edit = false
             local span = core[index]
             vim.api.nvim_buf_set_text(
-                bufnr,
+                comment.bufnr,
                 span.row,
                 span.start_col,
                 span.row,
@@ -1378,7 +1483,7 @@ local function apply_comment(comment, translation, break_undo, join_undo)
             return false, "empty translation"
         end
         vim.api.nvim_buf_set_text(
-            bufnr,
+            comment.bufnr,
             comment.start_row,
             comment.start_col,
             comment.end_row,

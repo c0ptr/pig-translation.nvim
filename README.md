@@ -49,6 +49,8 @@ require("pig-translation").setup({
   comment_translation = {
     mode = "auto",      -- "manual" or "auto"
     target_lang = "en", -- "zh-CN" for the reverse direction
+    style = "replace",  -- "replace" | "append" | "bilingual"
+    order = "translation_first", -- "translation_first" | "original_first"
     preview = true,     -- show a diff: <CR> accept, <Esc> reject
   },
 

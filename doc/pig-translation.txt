@@ -164,6 +164,9 @@ made by mouse drag is translated when the mouse button is released.
       debounce_ms = 500,
       max_batch = 6,
       max_chars = 3000,
+      style = "replace", -- "replace" | "append" | "bilingual"
+      order = "translation_first", -- "translation_first" | "original_first"
+      bilingual_separator = "（%s）",
       preview = false, -- true: show a diff, <CR> accept, <Esc> reject
       notify = "on_error",
     },
@@ -171,6 +174,14 @@ made by mouse drag is translated when the mouse button is released.
 <
 `comment_translation.preview = true` shows a diff with the proposed
 translation; <CR> applies it, <Esc> (or q) rejects it.
+
+`comment_translation.style` controls how translations are written:
+"replace" overwrites the comment, "append" keeps the original and inserts the
+translation block before/after it, and "bilingual" puts both languages on one
+line.  `order` is "translation_first" or "original_first".  Bilingual always
+stays on one line; it never silently falls back to two lines.  The
+`bilingual_separator` uses `string.format()` and defaults to "（%s）", where
+`%s` is the second language.
 
 `glossary.enabled = true` loads `.pig-translation/glossary.json` or
 `.pig-translation.json` from the git root.  Object maps
